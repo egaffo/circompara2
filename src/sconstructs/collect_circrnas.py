@@ -50,8 +50,10 @@ methods = {'CIRI': 'ciri',
 ## set strandness to set circRNA if stranded library
 ## check by HISAT parameters
 env['STRANDED'] = ''
-strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
-if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
+if 'LIB_STRANDNESS' not in env:
+    m = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b', str(env['HISAT2_EXTRA_PARAMS']))
+    env['LIB_STRANDNESS'] = m.group(1) if m else ''
+if env['LIB_STRANDNESS']:
     if not env['UNSTRANDED_CIRCS']:
         env['STRANDED'] = '-s'
 
@@ -100,7 +102,7 @@ circ_gtf = env.Command(circ_gtf_target, circ_gtf_sources, circ_gtf_cmd)
 ## compute gene introns
 merge_exons_cmd = '''grep -w exon ${SOURCES[0]} | '''\
                   '''sort -k1,1 -k4,4n | '''\
-                  '''bedtools merge -s -c 6,6,7 -o distinct,distinct,distinct -i stdin | '''\
+                  '''bedtools merge -s -c 7 -o distinct -i stdin | '''\
                   '''sed -r 's/([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)/'''\
                   '''\\1\\t\\2\\t\\3\\t\\.\\t\\.\\t\\4/' >  $TARGET'''
 merge_exons = env.Command('merged_exons.bed', 
