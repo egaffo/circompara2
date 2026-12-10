@@ -37,7 +37,10 @@ circrna_collect = SConscript(os.path.join(circRNA_collect_dir,
 
 ## COMPUTE BACKSPLICES' LINEAR COUNTS FOR CLR (CIRCULAR TO LINEAR RATIO)
 circrna_linexp_dir = 'circrna_linexp'
-if env['LINMAPS']:
+## compute circRNA host gene linear expression only if linear
+## alignments are available (they can be None e.g. with BYPASS=linmap
+## and no LINMAPS)
+if env['LINMAPS'] and all(env['LINMAPS'][s] for s in env['RUNS_DICT'].keys()):
     env_circrna_linexp = env.Clone()
     env_circrna_linexp['CIRCRNAS'] = circrna_collect[3] ## unique_circ.gtf.gz
     

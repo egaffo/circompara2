@@ -146,72 +146,88 @@ env.SetDefault(FIX_READ_HEADER = True)
 
 build_dir = 'circRNAs'
 
-env['STRANDED'] = False
-strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
-if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
-    env['STRANDED'] = True and not env['UNSTRANDED_CIRCS']
+## LIBRARY STRANDNESS
+## LIB_STRANDNESS is set in main.py from the HISAT2 --rna-strandness value:
+## '' (unstranded), 'F', 'R' (single-end), 'FR', 'RF' (paired-end).
+## Fall back to parsing HISAT2_EXTRA_PARAMS when run standalone.
+if 'LIB_STRANDNESS' not in env:
+    m = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b', str(env['HISAT2_EXTRA_PARAMS']))
+    env['LIB_STRANDNESS'] = m.group(1) if m else ''
+lib_strandness = env['LIB_STRANDNESS']
 
-if env['UNSTRANDED_CIRCS']:
-    ## assume non-stranded library
-    env.AppendUnique(DCC_EXTRA_PARAMS = ['-N'])
-         
+env['STRANDED'] = bool(lib_strandness) and not env['UNSTRANDED_CIRCS']
+
 ## PREPARE CIRCRNA METHODS' INPUT READS
 if len(env['CIRC_MAPPING']['PE']) > 0:
     env['READS_PE'] = [File(f) for f in env['READS']]
 
 if len(env['CIRC_MAPPING']['SE']) > 0:
-    
-    env['READS_SE'] = env['READS']
 
+    ## copy the list: READS_SE items are replaced below and env['READS']
+    ## must not be modified
+    env['READS_SE'] = list(env['READS'])
+
+    ## Stranded libraries: before concatenating the reads into a single-end
+    ## stream, reverse complement the mate (or the single-end reads) that
+    ## comes from the strand opposite to the transcript. After this step all
+    ## the single-end stream reads are sense to the transcript, i.e. they
+    ## behave as an 'fr-secondstrand' single-end library.
+    ##  - RF (e.g. dUTP/TruSeq stranded, paired-end): mate 1 is antisense
+    ##  - FR (e.g. ligation, paired-end): mate 2 is antisense
+    ##  - R  (e.g. dUTP, single-end): reads are antisense
+    ##  - F  (single-end): reads are already sense
+    revcomp_idx = None
     if len(env['READS_SE']) > 1:
-        ## if stranded reads we should handle the cases before concatenating,
-        ## to have single-end reads from the same strand of the transcript.
-        ## An issue comes with TopHat2, which distinguish orientation of 
-        ## single-end reads: for instance, if HISAT2 is set to RF (as for dUTP
-        ## library protocol), then the second-in-pair matehas the same strnad
-        ## of the transcript, whilst the first-in-pair mate has the opposite 
-        ## direction. However, TopHat2 would have been set to fr-firststrand
-        ## for paired end alignments, so we need to: (i) make a strand
-        ## consistent set of reads (from the same strand of thje transcript, as
-        ## other aligners will assume that), and (ii) tell TopHat2 that the 
-        ## (single-end) reads are from the same strand of the transcript,
-        ## indeed reversing the strand parameter (into fr-secondstrand)
-        if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
-            if 'RF' in env['HISAT2_EXTRA_PARAMS'].split():
-                ## reverse complement the first mate
-                ## to have all reads in the same direction of the transcript
-                mate_idx = 0
+        if lib_strandness == 'RF':
+            revcomp_idx = 0
+        elif lib_strandness == 'FR':
+            revcomp_idx = 1
+    elif lib_strandness == 'R':
+        revcomp_idx = 0
 
-                ## switch TopHat2 parameter
-                th2_lib_type = 'fr-secondstrand'
-                
-                if not env['UNSTRANDED_CIRCS']:
-                    
-                    ## purge possible inconsistent flags
-                    if '-N' in env['DCC_EXTRA_PARAMS']:
-                        env['DCC_EXTRA_PARAMS'].remove('-N')
-                        
-                    ## set DCC strandnedd
-                    env.AppendUnique(DCC_EXTRA_PARAMS = ['-ss'])
+    if revcomp_idx is not None:
+        revcomp_cmd = 'set -o pipefail; fastq_rev_comp.py -f $SOURCE | gzip -c > $TARGET'
+        revcomp = env.Command(os.path.join(build_dir,
+                                           env['SAMPLE'] +
+                                           '_' +
+                                           str(revcomp_idx+1) +
+                                           '.revcomp.fq.gz'),
+                              env['READS_SE'][revcomp_idx],
+                              revcomp_cmd)
+        env['READS_SE'][revcomp_idx] = revcomp
 
-            elif 'FR' in env['HISAT2_EXTRA_PARAMS'].split():
-                ## reverse complement second mate
-                mate_idx = 1
-                ## switch TopHat2 parameter
-                th2_lib_type = 'fr-firststrand'
+## Strand-specific parameters of the circRNA methods. They depend on
+## whether each aligner gets the single-end stream (made sense above) or
+## the original reads.
+def gets_sense_reads(aligner):
+    if aligner in env['CIRC_MAPPING']['SE']:
+        return True
+    ## original reads: sense only for forward-stranded libraries
+    return lib_strandness in ('F', 'FR')
 
-            revcomp_cmd = 'fastq_rev_comp.py -f $SOURCE | gzip -c > $TARGET'
-            revcomp = env.Command(os.path.join(build_dir, 
-                                               env['SAMPLE'] + 
-                                               '_' +
-                                               str(mate_idx+1) +
-                                               '.revcomp.fq.gz'), 
-                                  env['READS_SE'][mate_idx], 
-                                  revcomp_cmd) 
-            
-            ## replace env variable
-            env['READS_SE'][mate_idx] = revcomp
-            env.Replace(TOPHAT_PARAMS = ['--library-type', th2_lib_type])
+if lib_strandness:
+    ## TopHat2: respect a --library-type explicitly set by the user
+    if not '--library-type' in env['TOPHAT_PARAMS']:
+        th2_lib_type = 'fr-secondstrand' if gets_sense_reads('TOPHAT') else 'fr-firststrand'
+        env.AppendUnique(TOPHAT_PARAMS = ['--library-type', th2_lib_type])
+
+if env['STRANDED']:
+    ## DCC defaults to first-strand stranded data; '-ss' is for
+    ## second-strand (sense) reads; '-N' is for non-stranded data.
+    while '-N' in env['DCC_EXTRA_PARAMS']:
+        env['DCC_EXTRA_PARAMS'].remove('-N')
+    if gets_sense_reads('STAR'):
+        env.AppendUnique(DCC_EXTRA_PARAMS = ['-ss'])
+    else:
+        while '-ss' in env['DCC_EXTRA_PARAMS']:
+            env['DCC_EXTRA_PARAMS'].remove('-ss')
+else:
+    ## unstranded library, or UNSTRANDED_CIRCS forced
+    while '-ss' in env['DCC_EXTRA_PARAMS']:
+        env['DCC_EXTRA_PARAMS'].remove('-ss')
+    env.AppendUnique(DCC_EXTRA_PARAMS = ['-N'])
+
+if len(env['CIRC_MAPPING']['SE']) > 0:
 
     ## collapse paired reads into single file
     ## indeed processing reads as they were single-end
@@ -234,7 +250,7 @@ if len(env['CIRC_MAPPING']['SE']) > 0:
         if len(env['READS_SE']) > 1:
             cat_cmd = cat_cmd + '''-r ${SOURCES[1]} '''
 
-        cat_cmd = cat_cmd + '''| gzip -c '''
+        cat_cmd = 'set -o pipefail; ' + cat_cmd + '''| gzip -c '''
 
     ## finally, convert the paired-end reads into single-end alike
     unmapped_reads = env.Command(cat_reads_target,

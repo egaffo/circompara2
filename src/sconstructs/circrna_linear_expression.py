@@ -33,7 +33,9 @@ env['CIRCOMPARA_HOME'] = env['ENV']['CIRCOMPARA_HOME']
 
 env.SetDefault(LIN_COUNTER = 'dcc')
 
-strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
+if 'LIB_STRANDNESS' not in env:
+    m = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b', str(env['HISAT2_EXTRA_PARAMS']))
+    env['LIB_STRANDNESS'] = m.group(1) if m else ''
 
 if 'dcc' in env['LIN_COUNTER']:
     ## convert circRNA GTF to BED
@@ -53,7 +55,7 @@ if 'dcc' in env['LIN_COUNTER']:
 
     ## use DCC to compute circRNA host gene linear expression
     btmcovstrand = '-N' ## check if stranded read alignment
-    if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
+    if env['LIB_STRANDNESS']:
         btmcovstrand = ''
             
     ## make file listing circRNA coordinates for each sample:
@@ -99,9 +101,15 @@ if 'ccp' in env['LIN_COUNTER']:
     ##                   '''sed -r 's/.*SN:([^\t]+)\tLN:([0-9]+)/\1\t\2/' > $TARGET'''
     ## genome_file = env.Command('chr_len.genome', env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS']], genome_file_cmd)
     
-    btmcovstrand = '' ## check if stranded read alignment
-    strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
-    if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
+    ## Count only the linear reads from the circRNA (sense) strand.
+    ## Each BAM record is counted with its own strand: for paired-end FR/RF
+    ## data '-s' counts the sense mate of each pair (mate 1 for FR, mate 2
+    ## for RF); single-end reverse-stranded ('R', e.g. dUTP) reads are
+    ## antisense, so they need '-S'.
+    btmcovstrand = ''
+    if env['LIB_STRANDNESS'] == 'R':
+        btmcovstrand = '-S'
+    elif env['LIB_STRANDNESS']:
         btmcovstrand = '-s'
     
     ## TODO: improve the counting by considering only linear spliced reads

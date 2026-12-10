@@ -188,8 +188,10 @@ circrnas_xpr = env.Command(circrnas_xpr_targets,
                            circrnas_xpr_command)
 
 env['STRANDED'] = ''
-strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
-if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
+if 'LIB_STRANDNESS' not in env:
+    m = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b', str(env['HISAT2_EXTRA_PARAMS']))
+    env['LIB_STRANDNESS'] = m.group(1) if m else ''
+if env['LIB_STRANDNESS']:
     if not env['UNSTRANDED_CIRCS']:
         env['STRANDED'] = '-s'
 

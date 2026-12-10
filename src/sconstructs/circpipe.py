@@ -82,7 +82,7 @@ except NameError:
         print "Run sample: unknown variables", unknown.keys()
         Exit(1)
 
-    if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'].tolower() == 'true':
+    if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'].lower() == 'true':
         env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True)
     else:
         env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = False)
@@ -274,24 +274,20 @@ if not 'circular' in env['BYPASS']:
     env_sample_circrna_methods = env.Clone()
 
     if len(env['READS']) > 1:
-        env_sample_circrna_methods.Replace(READS = [f.abspath for f in unmapped_reads[1:3]])
+        env_sample_circrna_methods.Replace(READS = [File(f).abspath for f in unmapped_reads[1:3]])
     else:
-        env_sample_circrna_methods.Replace(READS = [unmapped_reads.abspath])
-    
-    ## set strandness parameter for circRNA detection methods
-    ## check by HISAT parameters
-    strandness_pattern = re.compile("--rna-strandness\s+[FR]{1,2}")
-    if strandness_pattern.search(env['HISAT2_EXTRA_PARAMS']):
+        ## unmapped_reads is a single node (HISAT2 --un-gz output) or,
+        ## when BYPASS=linmap, the list with the input read file
+        env_sample_circrna_methods.Replace(READS = [File(f).abspath for f in Flatten([unmapped_reads])])
+
+    ## set strandness parameter for circRNA detection methods.
+    ## TopHat2 and DCC strand parameters are set in circrna_methods.py,
+    ## depending on whether each aligner gets sense single-end reads or the
+    ## original reads.
+    if env.get('LIB_STRANDNESS', ''):
         ## Environment is propagated to the Sconscript
         env_sample_circrna_methods.AppendUnique(FINDCIRC_EXTRA_PARAMS = ['--strandpref', '--stranded'])
-        # env_sample_circrna_methods.AppendUnique(DCC_EXTRA_PARAMS = ['-ss']) ## default DCC is stranded
-        
-        ## set automatically and accordingly the other methods' strandness parameters
-        if 'RF' in env['HISAT2_EXTRA_PARAMS'].split():
-            env_sample_circrna_methods.AppendUnique(TOPHAT_PARAMS = ['--library-type', 'fr-firststrand'])
-        elif 'FR' in env['HISAT2_EXTRA_PARAMS'].split():
-            env_sample_circrna_methods.AppendUnique(TOPHAT_PARAMS = ['--library-type', 'fr-secondstrand'])
-    
+
     circrnas = env.SConscript(os.path.join(build_dir, circrna_methods), 
                             src_dir = SRC_DIR, 
                             variant_dir = build_dir, duplicate = 0,

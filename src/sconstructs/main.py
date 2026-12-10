@@ -336,6 +336,14 @@ if isinstance(env['FINDCIRC_EXTRA_PARAMS'], str):
 if isinstance(env['HISAT2_EXTRA_PARAMS'], list):
     env['HISAT2_EXTRA_PARAMS'] = ' '.join(env['HISAT2_EXTRA_PARAMS'])
 
+## Library strandness, as given to HISAT2 with --rna-strandness.
+## Single source of truth for all the strand-aware steps:
+## '' (unstranded), 'F', 'R' (single-end), 'FR', 'RF' (paired-end).
+## Both '--rna-strandness RF' and '--rna-strandness=RF' are recognized.
+strandness_match = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b',
+                             env['HISAT2_EXTRA_PARAMS'])
+env['LIB_STRANDNESS'] = strandness_match.group(1) if strandness_match else ''
+
 if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'].lower() == 'true':
     env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True)
 else:

@@ -78,7 +78,7 @@ if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION']:
             env.Replace(ANNOTATION = stringtiemerge)
             
     elif len(transcripts_gtf_files) == 1:
-        env.Replace(ANNOTATION = transcripts_gtf_files)
+        env.Replace(ANNOTATION = transcripts_gtf_files[0])
 
 
 ## RETRIEVE TRANSCRIPT SEQUENCES
