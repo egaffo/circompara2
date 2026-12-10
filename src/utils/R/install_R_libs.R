@@ -7,7 +7,8 @@ packs <- c("optparse", "data.table", #"BH", "svglite",
            #"RSvgDevice", "rmarkdown", "knitr", "VennDiagram",
 	   #"tidyr", "pheatmap", 
            #"stringi",
-           "bedr")
+           "bedr",
+           "R.utils") ## needed to read gzip'd files with data.table::fread
 ncpus <- as.integer(Sys.getenv('CPUS'))
 if(is.na(ncpus)){
     ncpus <- 1
@@ -20,3 +21,10 @@ install.packages(packs, repos="https://cloud.r-project.org/", dependencies = T, 
 #BiocManager::install(c("ReportingTools", "ballgown"))
 #BiocManager::install(c("ballgown"), Ncpus = ncpus)
 
+
+## fail if any package could not be installed
+missing <- packs[!sapply(packs, requireNamespace, quietly = TRUE)]
+if(length(missing) > 0){
+    message("ERROR: could not install R package(s): ", paste(missing, collapse = ", "))
+    quit(status = 1)
+}

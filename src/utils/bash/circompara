@@ -13,5 +13,5 @@ export PYTHONPATH=$VIRTUAL_ENV/lib/python$PYTHON_VERSION/site-packages/:$TOOLS_D
 
 export R_LIBS=$CIRCOMPARA_HOME/tools/R_libs
 
-scons -f $CIRCOMPARA_HOME/src/sconstructs/main.py $1 
+scons -f $CIRCOMPARA_HOME/src/sconstructs/main.py "$@"
 

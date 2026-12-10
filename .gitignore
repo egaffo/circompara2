@@ -1,0 +1,15 @@
+.sconsign.dblite
+bin/
+circompara2
+*.err
+*.log
+py2.7venv/
+*.fa.byo_index
+*.fa.fai
+tools/
+
+.Rproj.user
+*Rproj
+*.html
+.Rhistory
+.Rprofile
