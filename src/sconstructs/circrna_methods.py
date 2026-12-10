@@ -64,7 +64,7 @@ except NameError:
     vars.Add('DCC_EXTRA_PARAMS', 'DCC additional parameters', '')
 
     vars.Add('CIRCRNA_METHODS', 'Comma separated list of circRNA detection methods to use. '\
-	     'Use all methods available as default', '')
+             'Use all methods available as default', '')
     vars.Add('CIRC_MAPPING', '''By default (SE), linearly unmapped reads are'''\
              '''aligned as single-end reads to search for circRNA backsplices. Set PE '''\
              '''to align as paired-end reads by each circRNA method aligner. You can also '''\
@@ -275,7 +275,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
 
     if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
        'testrealign' in env['CIRCRNA_METHODS']  or \
-	   'circexplorer2_segemehl' in env['CIRCRNA_METHODS']:
+           'circexplorer2_segemehl' in env['CIRCRNA_METHODS']:
 
         env_testrealign = env.Clone()
         env_testrealign['BED'] = [segemap['SINGLE_SPLITS'], segemap['TRANS_SPLIT']]
@@ -288,9 +288,9 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
                                      duplicate = 0, 
                                      exports = '''env_testrealign''')
         results.append(testrealign.values())
-	
+        
     if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
-	   'circexplorer2_segemehl' in env['CIRCRNA_METHODS']:
+           'circexplorer2_segemehl' in env['CIRCRNA_METHODS']:
         circexplorer2_env = env.Clone()
         circexplorer2_env['ALIGNER'] = 'segemehl'
         circexplorer2_env['FUSION_FILE'] = testrealign['OLD_BED'] #segemap['SINGLE_SPLITS']
@@ -350,7 +350,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
     star = env.SConscript(os.path.join(build_dir, 'star.py'),
                           variant_dir = build_dir, src_dir = SRC_DIR,
                           duplicate = 0, 
-    		      exports = '''star_env''')	
+                      exports = '''star_env''')	
 
     Depends(star, env['READS'])
     
@@ -368,10 +368,10 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         circexplorer2_env['ALIGNER'] = 'star'
         #circexplorer2_env['ALIGNMENTS'] = Chimeric_out_sam #star[0][0]
         circexplorer2_star = env.SConscript(os.path.join(build_dir, 
-        						'circexplorer2.py'),
-        			variant_dir = build_dir, src_dir = SRC_DIR,
+                                                        'circexplorer2.py'),
+                                variant_dir = build_dir, src_dir = SRC_DIR,
                                     duplicate = 0,
-        			exports = '''circexplorer2_env''')
+                                exports = '''circexplorer2_env''')
         
         results.append(circexplorer2_star.values())	
         Depends(circexplorer2_star.values(), star)
@@ -389,10 +389,10 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         dcc_env.Append(EXTRA_PARAMS = env['DCC_EXTRA_PARAMS'])
 
         dcc = env.SConscript(os.path.join(build_dir, 
-        						'dcc.py'),
-        			variant_dir = build_dir, src_dir = SRC_DIR,
+                                                        'dcc.py'),
+                                variant_dir = build_dir, src_dir = SRC_DIR,
                                   duplicate = 0,
-        			exports = '''dcc_env''')
+                                exports = '''dcc_env''')
         
         results.append([File(f) for f in dcc.values()])	
         Depends(dcc.values(), star)
@@ -419,10 +419,10 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         cfinder_env.Append(EXTRA_PARAMS = env['CFINDER_EXTRA_PARAMS'])
 
         cfinder = env.SConscript(os.path.join(build_dir, 
-        						'circrna_finder.py'),
-        			variant_dir = build_dir, src_dir = SRC_DIR,
+                                                        'circrna_finder.py'),
+                                variant_dir = build_dir, src_dir = SRC_DIR,
                                   duplicate = 0,
-        			exports = '''cfinder_env''')
+                                exports = '''cfinder_env''')
         
         results.append([File(f) for f in cfinder.values()])	
         Depends(cfinder.values(), star)
@@ -431,7 +431,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         env['ENV']['PATH'] = old_env_path
 
 if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
-	any([f in env['CIRCRNA_METHODS'] for f in ['circexplorer2_bwa', 'ciri']]):
+        any([f in env['CIRCRNA_METHODS'] for f in ['circexplorer2_bwa', 'ciri']]):
 
     bwa_env = env.Clone()
 
@@ -459,10 +459,10 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         circexplorer2_env['ALIGNER'] = 'BWA'
         circexplorer2_env['ALIGNMENTS'] = bwa[0]
         circexplorer2_bwa = env.SConscript(os.path.join(build_dir, 
-        						'circexplorer2.py'),
-        			variant_dir = build_dir, src_dir = SRC_DIR,
+                                                        'circexplorer2.py'),
+                                variant_dir = build_dir, src_dir = SRC_DIR,
                                 duplicate = 0,
-        			exports = '''circexplorer2_env''')
+                                exports = '''circexplorer2_env''')
         
         results.append(circexplorer2_bwa.values())
         Depends(circexplorer2_bwa.values(), bwa)
@@ -482,7 +482,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
         Depends(ciri.values(), bwa)
 
 if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
-	'circexplorer2_tophat' in env['CIRCRNA_METHODS'] or \
+        'circexplorer2_tophat' in env['CIRCRNA_METHODS'] or \
     'circexplorer2_tophat_pe' in env['CIRCRNA_METHODS']:
 
     ## align reads usign TopHat-Fusion
@@ -496,7 +496,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
     env_tophat['TOPHAT_INDEX']  = env['BOWTIE_INDEX']
     env_tophat.AppendUnique(TOPHAT_PARAMS = ['--fusion-search', 
                                              '--keep-fasta-order',
-		       	                             '--no-coverage-search',
+                                                     '--no-coverage-search',
                                              '--bowtie1'])
     if not env['ANNOTATION'] == '' and \
             not ('--GTF' in env_tophat['TOPHAT_PARAMS'] or '-G' in env_tophat['TOPHAT_PARAMS']):
@@ -519,10 +519,10 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
     if len(env_tophat['READS']) > 1:
         circexplorer2_env.Replace(ALIGNER = 'tophat_pe')
     circexplorer2_tophat = env.SConscript(os.path.join(build_dir, 
-    						'circexplorer2.py'),
-    			variant_dir = build_dir, src_dir = SRC_DIR,
+                                                'circexplorer2.py'),
+                        variant_dir = build_dir, src_dir = SRC_DIR,
                             duplicate = 0,
-    			exports = '''circexplorer2_env''')
+                        exports = '''circexplorer2_env''')
     
     results.append(circexplorer2_tophat.values())
     Depends(circexplorer2_tophat.values(), tophat['ALIGNMENTS'])

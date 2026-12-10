@@ -43,8 +43,8 @@ except NameError:
              '''F.i. '--library-type fr-firststrand' if dUTPs stranded library were used '''\
              '''for the sequencing''', '')
     vars.Add('TOGGLE_TRANSCRIPTOME_RECONSTRUCTION', 'Set True to enable transcriptome '\
-	     'reconstruction. Default only quantifies genes and transcripts from the given '\
-	     'annotation GTF file', 'False')
+             'reconstruction. Default only quantifies genes and transcripts from the given '\
+             'annotation GTF file', 'False')
 
     env = Environment(variables = vars,
                       ENV = os.environ)
@@ -61,7 +61,7 @@ except NameError:
     CUFFLINKS_PARAMS = env['CUFFLINKS_PARAMS']
     TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = False
     if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'] == 'True':
-    	TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True
+        TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True
 
 if os.path.splitext(annotation)[1] == '.gz':
     annotation = env.Command(os.path.basename(os.path.splitext(annotation)[0]), 
@@ -72,7 +72,7 @@ if TOGGLE_TRANSCRIPTOME_RECONSTRUCTION: infer_transcripts_param = '-g'
 
 cufflinks_cmd = "cufflinks -q --no-update-check " + CUFFLINKS_PARAMS + " $(-p " + CPUS +\
                 "$) --seed 0 " + infer_transcripts_param + " ${SOURCES[1]} ${SOURCES[0]} -o " +\
-		Dir('.').path
+                Dir('.').path
 
 cufflinks_targets = ['transcripts.gtf', 
                      'isoforms.fpkm_tracking', 

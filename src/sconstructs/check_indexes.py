@@ -86,18 +86,18 @@ if not 'circular' in env['BYPASS']:
                                                   'dcc',
                                                   'circrna_finder']]):
         if env['STAR_INDEX'] == '':
-    	    genome_indexes_to_build.append('STAR')
+            genome_indexes_to_build.append('STAR')
         else:
             indexes['STAR'] = [os.path.join(env['STAR_INDEX'], 'SA')]
     
     if 'circexplorer2_tophat' in env['CIRCRNA_METHODS'] or \
-    	'--bowtie1' in env['TOPHAT_PARAMS']:
+        '--bowtie1' in env['TOPHAT_PARAMS']:
     
         if env['BOWTIE_INDEX'] == '':
-    	    genome_indexes_to_build.append('BOWTIE')
+            genome_indexes_to_build.append('BOWTIE')
         else:
             indexes['BOWTIE'] = [env['BOWTIE_INDEX'] + suffix for suffix in \
-    				bowtie_index_suffixes] 
+                                bowtie_index_suffixes] 
     
 if genome_indexes_to_build:
 
@@ -122,19 +122,19 @@ if genome_indexes_to_build:
         env.Replace(GENOME_INDEX = os.path.abspath(str(indexes['HISAT2'][0]))[0:-6])
     else:
         indexes['HISAT2'] = [env['GENOME_INDEX'] + suffix for suffix in \
-							hisat2_index_suffixes]
+                                                        hisat2_index_suffixes]
 
     if not 'circular' in env['BYPASS']:
         if any([f in env['CIRCRNA_METHODS'] for f in ['testrealign', 'circexplorer2_segemehl']]):
             if env['SEGEMEHL_INDEX'] == '':
-    	        env.Replace(SEGEMEHL_INDEX = os.path.abspath(str(indexes['SEGEMEHL'][0])))
+                env.Replace(SEGEMEHL_INDEX = os.path.abspath(str(indexes['SEGEMEHL'][0])))
             else:
                 indexes['SEGEMEHL'] = [env['SEGEMEHL_INDEX']]
     
         if any([f in env['CIRCRNA_METHODS'] for f in ['ciri', 'circexplorer2_bwa']]):
             if env['BWA_INDEX'] == '':
                 #remove the .amb suffix
-            	env.Replace(BWA_INDEX = os.path.abspath(str(indexes['BWA'][0]))[0:-4])
+                env.Replace(BWA_INDEX = os.path.abspath(str(indexes['BWA'][0]))[0:-4])
             else:
                 indexes['BWA'] = [env['BWA_INDEX'] + suffix for suffix in bwa_index_suffixes]
     
@@ -144,7 +144,7 @@ if genome_indexes_to_build:
                 env.Replace(BOWTIE2_INDEX = os.path.abspath(str(indexes['BOWTIE2'][0]))[0:-6])
             else:
                 indexes['BOWTIE2'] = [env['BOWTIE2_INDEX'] + suffix for suffix \
-    							 in bowtie2_index_suffixes]
+                                                         in bowtie2_index_suffixes]
                                  
         if any([f in env['CIRCRNA_METHODS'] for f in ['circexplorer2_star', 'dcc', 'circrna_finder']]):
             if env['STAR_INDEX'] == '':
@@ -154,7 +154,7 @@ if genome_indexes_to_build:
                 indexes['STAR'] = [os.path.join(env['STAR_INDEX'], 'SA')]
     
         if 'circexplorer2_tophat' in env['CIRCRNA_METHODS'] or \
-    	   '--bowtie1' in env['TOPHAT_PARAMS']:
+           '--bowtie1' in env['TOPHAT_PARAMS']:
             if env['BOWTIE_INDEX'] == '':
                 #remove .1.ebwt suffix
                 env.Replace(BOWTIE_INDEX = os.path.abspath(str(indexes['BOWTIE'][0]))[0:-7])
@@ -165,7 +165,7 @@ if not 'circular' in env['BYPASS']:
     ## CREATE genePred FILE FOR CIRCexplorer2 IF ANNOTATION 
     ## WERE PROVIDED ONLY AS GTF
     if any([f in env['CIRCRNA_METHODS'] for f in ['circexplorer2_bwa', 'circexplorer2_star', 
-    				                            'circexplorer2_segemehl', 'circexplorer2_tophat']]):
+                                                            'circexplorer2_segemehl', 'circexplorer2_tophat']]):
         if env['GENEPRED'] == '': 
             genePred_targets = [os.path.join(annotation_dir, t) for t in ['genePred.transcripts.info',
                                                                    '${SOURCES[0].filebase}.genePred',
@@ -174,7 +174,7 @@ if not 'circular' in env['BYPASS']:
                                    ['gtfToGenePred -infoOut=${TARGETS[0]} ${SOURCES[0]} ${TARGETS[1]}',
                                     'cut -f2 ${TARGETS[0]} | grep -v geneId | '\
                                     'paste - ${TARGETS[1]} | sed "s_^\\t\([^\\t]*\)\\t\(.*\)_\\1\\t\\1\\t\\2_" '\
-        			    '> ${TARGETS[2]}']
+                                    '> ${TARGETS[2]}']
                                   )
             ## slow command
             #'cut -f1 ${TARGETS[1]} | grep -f - ${TARGETS[0]} | cut -f 9 | '\

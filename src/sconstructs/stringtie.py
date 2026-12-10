@@ -33,8 +33,8 @@ except NameError:
              '''F.i. '--rf' assumes a stranded library fr-firststrand, to be '''\
              '''used if dUTPs stranded library were sequenced''', '')
     vars.Add('TOGGLE_TRANSCRIPTOME_RECONSTRUCTION', 'Set True to enable transcriptome '\
-	     'reconstruction. Default only quantifies genes and transcripts from the given '\
-	     'annotation GTF file', 'False')
+             'reconstruction. Default only quantifies genes and transcripts from the given '\
+             'annotation GTF file', 'False')
 
     env = Environment(variables = vars,
                       ENV = os.environ)

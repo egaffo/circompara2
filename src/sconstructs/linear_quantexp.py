@@ -218,17 +218,17 @@ gene_exp_analysis_targets = [os.path.join(geneexp_dir,
                                           'gene_expression_rawcounts_table.csv'),
                              os.path.join(geneexp_dir,
                                           'transcript_expression_rawcounts_table.csv'),
-    			     os.path.join(geneexp_dir,
+                             os.path.join(geneexp_dir,
                                           'gene_expression_Nreads_table.csv'),
-			     os.path.join(geneexp_dir,
+                             os.path.join(geneexp_dir,
                                           'gene_expression_TPM_table.csv')]
 
 gene_exp_analysis_cmd = 'get_gene_expression_files.R '\
-			'-o ${TARGETS[0].dir} '\
-			'-g ${SOURCES[0].abspath} '\
-			'-t ${SOURCES[1].abspath} '\
-			'-r ${SOURCES[2].abspath} '\
-			'-x ${SOURCES[3].abspath}'
+                        '-o ${TARGETS[0].dir} '\
+                        '-g ${SOURCES[0].abspath} '\
+                        '-t ${SOURCES[1].abspath} '\
+                        '-r ${SOURCES[2].abspath} '\
+                        '-x ${SOURCES[3].abspath}'
 
 gene_exp_analysis_sources = [gene_xpr_files_list, 
                              transcripts_gtf_files_list, 

@@ -20,7 +20,7 @@ circRNA_collect_dir = 'circrna_collection'
 
 env_merge_sample_circrnas = env.Clone()
 merge_sample_circrnas = SConscript(os.path.join(circRNA_collect_dir, 
-					'merge_sample_circrnas.py'),
+                                        'merge_sample_circrnas.py'),
                             src_dir = env['SCONSCRIPT_HOME'], 
                             variant_dir = circRNA_collect_dir, duplicate = 0,
                             exports = '''env_merge_sample_circrnas get_matching_nodes''')

@@ -65,14 +65,14 @@ except NameError:
              '''for the sequencing''', '')
     vars.Add('CIRI_EXTRA_PARAMS', 'CIRI additional parameters', '')
     vars.Add('CIRCRNA_METHODS', 'Comma separated list of circRNA detection methods to use. '\
-	     'Use all methods available as default', '')
+             'Use all methods available as default', '')
     vars.Add('TOGGLE_TRANSCRIPTOME_RECONSTRUCTION', 'Set True to enable transcriptome '\
-	     'reconstruction. Default only quantifies genes and transcripts from the given '\
-	     'annotation GTF file', 'False')
+             'reconstruction. Default only quantifies genes and transcripts from the given '\
+             'annotation GTF file', 'False')
     vars.Add('BYPASS', 'Skip analysis of linear/circular transcripts. This will also skip '\
-	     'the analysis of linear-to-circular expression correlation.'\
+             'the analysis of linear-to-circular expression correlation.'\
          '{linear,circular}',
-	     'False')
+             'False')
 
     env = Environment(variables = vars,
                       ENV = os.environ)
@@ -83,9 +83,9 @@ except NameError:
         Exit(1)
 
     if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'].tolower() == 'true':
-    	env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True)
+        env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True)
     else:
-    	env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = False)
+        env.Replace(TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = False)
 
     env.Replace(READS = env['READS'].split(','))
     env.Replace(CIRCRNA_METHODS = env['CIRCRNA_METHODS'].strip().split(','))
@@ -220,7 +220,7 @@ if env['ALIGNMENTS'] and (not 'linear' in env['BYPASS']):
         env.Replace(GENEPRED = genepred['GENEPRED'])
 
 else:
-	expression = [None, 
+        expression = [None, 
                   env.Command('mock_expression.txt', 
                               env['ALIGNMENTS'], 
                               'touch $TARGET')]

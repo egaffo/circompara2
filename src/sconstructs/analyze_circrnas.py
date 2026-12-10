@@ -105,8 +105,8 @@ except NameError, ne:
              'file is named as such and within the CirComPara run directory.', 
              '')
     vars.Add('MAKE_REPORT',
-	     'Make an HTML report of circRNA results', 
-	     True)
+             'Make an HTML report of circRNA results', 
+             True)
 
     env = Environment(ENV = os.environ, 
                       SHELL = '/bin/bash',
@@ -171,7 +171,7 @@ circrnas_xpr_sources = [circrnas_gtf_list,
                         bks_linear_counts_list]
 
 circrnas_xpr_targets = ['ccp_bks_linexp.csv']
-			#'unfiltered_circrnas.csv', 
+                        #'unfiltered_circrnas.csv', 
                         #'unfilt'ccp_circrna_raw_xpr.csv', 
                         #'unfilt'ccp_circrna_n_methods.csv', 
                         #'unfilt'ccp_circrna_methods.csv',

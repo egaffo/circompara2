@@ -158,7 +158,7 @@ bks_reads = env.Command(bks_reads_tagets,
 
 results = {'CIRCRNAS':    filter_circ[0],
            #'CIRC_SN_BED': bed,
-	   'UNFILT_RES':  find_circ,
+           'UNFILT_RES':  find_circ,
            'BKS_READS':   bks_reads[1],
            'CIRC_READS':  bks_reads[0]}
 

@@ -105,8 +105,8 @@ collect_circrna_maps_counts_sources = [testrealign_reads,
                                        CIRCexplorerTPH_reads,
                                        dcc_reads,
                                        cfinder_reads]
-				       #bwa_mappings, star_mappings, 
-				       #tophat_mappings]
+                                       #bwa_mappings, star_mappings, 
+                                       #tophat_mappings]
 
 if len(set(Flatten(collect_circrna_maps_counts_sources))) > 0:
     #collect_circrna_maps_counts_cmd = '''tail -n +1 ${SOURCES} > $TARGET '''
@@ -122,24 +122,24 @@ collect_circrna_maps_counts = env.Command(os.path.join(read_stats_collect_dir,
 
 ## make read statistics table
 read_stats_targets = [os.path.join(read_stats_collect_dir, 
-				   'processing_and_mapped_read_counts.csv')]
+                                   'processing_and_mapped_read_counts.csv')]
 read_stats_sources = [reads_stats_collect] 
 
 read_stats_cmd = 'collect_read_stats.R '\
-		 '-o ${TARGETS[0].dir} '\
-		 '-r ${SOURCES[0].abspath} '
+                 '-o ${TARGETS[0].dir} '\
+                 '-r ${SOURCES[0].abspath} '
 
 if not 'linear' in env['BYPASS']:
-	read_stats_cmd = read_stats_cmd + '-l "hisat2" '
+        read_stats_cmd = read_stats_cmd + '-l "hisat2" '
 
 if not 'circular' in env['BYPASS']:
-	read_stats_sources.append(collect_circrna_maps_counts)
-	read_stats_sources.append(collect_circrna_maps_counts_sources)
-	read_stats_cmd = read_stats_cmd + '-c ${SOURCES[1].abspath}'
+        read_stats_sources.append(collect_circrna_maps_counts)
+        read_stats_sources.append(collect_circrna_maps_counts_sources)
+        read_stats_cmd = read_stats_cmd + '-c ${SOURCES[1].abspath}'
 
 read_stats = env.Command(read_stats_targets,
-			 read_stats_sources,
-			 read_stats_cmd)
+                         read_stats_sources,
+                         read_stats_cmd)
 
 ### make read statistics HTML report
 #if env['BYPASS'] == 'circular':

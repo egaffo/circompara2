@@ -128,8 +128,8 @@ dcc = env.Command(dcc_target,
                    'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                    'cd ' + dcc_dir + ' && '\
                    'cp ' + os.path.join(env['ENV']['CIRCOMPARA_HOME'], 
-					'src', 'utils', 'python', 
-					'DCC_patch_CombineCounts.py') +\
+                                        'src', 'utils', 'python', 
+                                        'DCC_patch_CombineCounts.py') +\
                    ' ' + os.path.join('DCC', 'CombineCounts.py') + ' && '\
                    'python setup.py install ' + SET_PIP_USER + '',
                    'cd ' + Dir('#').abspath]
@@ -324,7 +324,7 @@ FINDCIRC_tar = 'find_circ.zip'
 FINDCIRC_link = 'https://github.com/marvin-jens/find_circ/archive/master.zip'
 FINDCIRC_target = [os.path.join(tools_dir, FINDCIRC_tar),
                    os.path.join(tools_dir, 'find_circ-master', 'find_circ.py'),
-		   os.path.join(tools_dir, 'find_circ-master', 'unmapped2anchors.py')]
+                   os.path.join(tools_dir, 'find_circ-master', 'unmapped2anchors.py')]
 #FINDCIRC_source = 
 FINDCIRC = env.Command(FINDCIRC_target, [], ['wget -O $TARGET  ' + FINDCIRC_link,
                                              'unzip -o -u -d ' + tools_dir + ' ${TARGETS[0]}'])
@@ -394,12 +394,12 @@ stringtie_dir =	'stringtie-2.1.4.Linux_x86_64'
 stringtie_tar = 'stringtie-2.1.4.Linux_x86_64.tar.gz'
 stringtie_url = 'http://ccb.jhu.edu/software/stringtie/dl/' + stringtie_tar
 stringtie_target = [os.path.join(tools_dir, stringtie_tar),
-		    os.path.join(tools_dir, stringtie_dir, 'stringtie')]
+                    os.path.join(tools_dir, stringtie_dir, 'stringtie')]
 stringtie = env.Command(stringtie_target, 
-			[], 
-			['wget -O ${TARGETS[0]} ' + stringtie_url,
-			 'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}']
-			)
+                        [], 
+                        ['wget -O ${TARGETS[0]} ' + stringtie_url,
+                         'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}']
+                        )
 
 stringtie_link = env.Command(os.path.join(bin_dir, "${SOURCE.file}"), stringtie[1], SymLink)
 

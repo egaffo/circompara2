@@ -25,8 +25,8 @@ except NameError:
     vars.Add('ALIGNMENTS', 'The read alignment file in SAM/BAM format', 'sample.bam')
     vars.Add('SAMPLE', 'The sample name', 'sample')
     vars.Add('TOGGLE_TRANSCRIPTOME_RECONSTRUCTION', 'Set True to enable transcriptome '\
-	         'reconstruction. Default only quantifies genes and transcripts from the given '\
-	         'annotation GTF file', 
+                 'reconstruction. Default only quantifies genes and transcripts from the given '\
+                 'annotation GTF file', 
              'False')
     vars.Add('METHODS', 'Name or comma separated list of the method(s) to use. '\
                         'Currently suppported: stringtie',
@@ -47,7 +47,7 @@ except NameError:
     #CUFFLINKS_PARAMS = env['CUFFLINKS_PARAMS']
     TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = False
     if env['TOGGLE_TRANSCRIPTOME_RECONSTRUCTION'] == 'True':
-    	TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True
+        TOGGLE_TRANSCRIPTOME_RECONSTRUCTION = True
     
     env.Replace(METHODS = env['METHODS'].split(','))
 

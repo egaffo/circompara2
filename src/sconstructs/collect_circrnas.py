@@ -36,8 +36,8 @@ except NameError:
     #GTF = env['GTF']
 
 methods = {'CIRI': 'ciri',
-	   'FINDCIRC': 'findcirc',
-	   'TESTREALIGN': 'testrealign',
+           'FINDCIRC': 'findcirc',
+           'TESTREALIGN': 'testrealign',
        'CIRCEXPLORER2_STAR': 'circexplorer2_star',
        'CIRCEXPLORER2_BWA': 'circexplorer2_bwa',
        'CIRCEXPLORER2_SEGEMEHL': 'circexplorer2_segemehl',
