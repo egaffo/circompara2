@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 '''
 Write to stdout the reverse complement of the input FASTQ reads.
 

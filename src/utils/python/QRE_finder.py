@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 '''
 Given a FASTA file with (multiple) sequences returns the transcript ids 

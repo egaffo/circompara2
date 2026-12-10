@@ -321,10 +321,10 @@ env.Command(os.path.join(bin_dir, "CIRI.pl"), CIRI[1], SymLink)
 # FIND-CIRC
 FINDCIRC_tar = 'find_circ.zip'
 #FINDCIRC_link = 'http://www.circbase.org/download/' + FINDCIRC_tar
-FINDCIRC_link = 'https://github.com/marvin-jens/find_circ/archive/master.zip'
+FINDCIRC_link = 'https://github.com/marvin-jens/find_circ/archive/8655dca54970fcf7e92e22fbf57e1188724dda7d.zip' ## master as of 2017-02-28; pinned for reproducibility
 FINDCIRC_target = [os.path.join(tools_dir, FINDCIRC_tar),
-                   os.path.join(tools_dir, 'find_circ-master', 'find_circ.py'),
-                   os.path.join(tools_dir, 'find_circ-master', 'unmapped2anchors.py')]
+                   os.path.join(tools_dir, 'find_circ-8655dca54970fcf7e92e22fbf57e1188724dda7d', 'find_circ.py'),
+                   os.path.join(tools_dir, 'find_circ-8655dca54970fcf7e92e22fbf57e1188724dda7d', 'unmapped2anchors.py')]
 #FINDCIRC_source = 
 FINDCIRC = env.Command(FINDCIRC_target, [], ['wget -O $TARGET  ' + FINDCIRC_link,
                                              'unzip -o -u -d ' + tools_dir + ' ${TARGETS[0]}'])

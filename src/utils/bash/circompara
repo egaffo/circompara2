@@ -5,13 +5,23 @@ export CIRCOMPARA_HOME=$(dirname $(readlink -f $0))/../../..
 TOOLS_DIR=$CIRCOMPARA_HOME/tools
 PYTHON_VERSION=`python --version 2>&1 | sed -r "s/Python ([0-9]\.[0-9]).*/\1/"`
 
-export TRIMMOMATIC=$TOOLS_DIR/Trimmomatic-0.39/trimmomatic-0.39.jar
+## Trimmomatic JAR of the bundled installation (install_circompara).
+## When missing (e.g. conda/Docker installs), the 'trimmomatic' launcher
+## on PATH is used.
+if [ -f "$TOOLS_DIR/Trimmomatic-0.39/trimmomatic-0.39.jar" ]; then
+    export TRIMMOMATIC=$TOOLS_DIR/Trimmomatic-0.39/trimmomatic-0.39.jar
+fi
 
-export PATH=$CIRCOMPARA_HOME/bin:$PATH
+## CirComPara2 helper scripts are found in bin/ (links made by
+## install_circompara) or directly in src/utils/*
+export PATH=$CIRCOMPARA_HOME/bin:$PATH:$CIRCOMPARA_HOME/src/utils/python:$CIRCOMPARA_HOME/src/utils/R:$CIRCOMPARA_HOME/src/utils/bash
 
-export PYTHONPATH=$VIRTUAL_ENV/lib/python$PYTHON_VERSION/site-packages/:$TOOLS_DIR/lib/python$PYTHON_VERSION/site-packages/:$PYTHONPATH
+if [ -d "$TOOLS_DIR/lib" ] || [ -n "$VIRTUAL_ENV" ]; then
+    export PYTHONPATH=$VIRTUAL_ENV/lib/python$PYTHON_VERSION/site-packages/:$TOOLS_DIR/lib/python$PYTHON_VERSION/site-packages/:$PYTHONPATH
+fi
 
-export R_LIBS=$CIRCOMPARA_HOME/tools/R_libs
+if [ -d "$TOOLS_DIR/R_libs" ]; then
+    export R_LIBS=$TOOLS_DIR/R_libs
+fi
 
 scons -f $CIRCOMPARA_HOME/src/sconstructs/main.py "$@"
-

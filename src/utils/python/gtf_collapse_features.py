@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 '''
 Collapse genomic coordinates of a GTF file according to a feature.
