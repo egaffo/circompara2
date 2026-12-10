@@ -66,7 +66,14 @@ else:
     trimmomatic_steps = 'MAXINFO:40:0.5 LEADING:20 TRAILING:20 '\
                         'SLIDINGWINDOW:4:30 MINLEN:50 AVGQUAL:30'
 
-TRIMMOMATIC_JAR = env['ENV']['TRIMMOMATIC']
+## Use the JAR set in the TRIMMOMATIC environment variable (as done by the
+## circompara wrapper for the bundled installation); otherwise use the
+## 'trimmomatic' launcher on PATH (e.g. the conda/bioconda package).
+TRIMMOMATIC_JAR = env['ENV'].get('TRIMMOMATIC', '')
+if TRIMMOMATIC_JAR:
+    trimmomatic_exe = 'java -jar ' + TRIMMOMATIC_JAR
+else:
+    trimmomatic_exe = 'trimmomatic'
 
 reads = READS
 if len(reads)>1:
@@ -78,7 +85,7 @@ if len(reads)>1:
                os.path.join(trimmomatic_dir, '{}.fq.P.qtrim.gz'.format(read2_filebase)),
                os.path.join(trimmomatic_dir, '{}.fq.U.qtrim.gz'.format(read2_filebase)),
                os.path.join(trimmomatic_dir, 'trimmomatic.log')]
-    trimmomatic_cmd = '$(java -jar ' + TRIMMOMATIC_JAR + '$) PE $(-threads ' +\
+    trimmomatic_cmd = '$(' + trimmomatic_exe + '$) PE $(-threads ' +\
                       CPUS + '$) ${SOURCES[0]} ${SOURCES[1]} '\
                       '${TARGETS[0]} ${TARGETS[1]} ${TARGETS[2]} ${TARGETS[3]} ' +\
                       adapter_removal + trimmomatic_steps + ' 2> ${TARGETS[4]}'
@@ -87,7 +94,7 @@ else:
     read1_filebase = os.path.splitext(os.path.basename(reads[0].replace('.gz', '')))[0]
     targets = [os.path.join(trimmomatic_dir, '{}.fq.SE.fq.gz'.format(read1_filebase)),
                os.path.join(trimmomatic_dir, 'trimmomatic.log')]
-    trimmomatic_cmd = '$(java -jar ' + TRIMMOMATIC_JAR + '$) SE $(-threads ' +\
+    trimmomatic_cmd = '$(' + trimmomatic_exe + '$) SE $(-threads ' +\
                       CPUS + '$) ${SOURCES[0]} ${TARGETS[0]} ' + \
                       adapter_removal + trimmomatic_steps + ' 2> ${TARGETS[1]}'
 
