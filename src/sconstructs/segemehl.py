@@ -66,7 +66,7 @@ segemehl_mapping_dir = 'segemehl'
 ## do not sort to prevent samtools failures to fail SAM output file
 sam_sort_cmd = '''gzip > ${TARGETS[0].abspath} '''
 
-segemehl_map_cmd = 'cd ${TARGETS[0].dir} && '
+segemehl_map_cmd = 'set -o pipefail; cd ${TARGETS[0].dir} && '
 if len(env['READS']) > 1:
     segemehl_map_cmd = segemehl_map_cmd +\
                        '''segemehl.x $SEGEMEHL_PARAMS '''\
@@ -110,7 +110,7 @@ env.Precious(segemehl_map[0])
 ## COUNT AND REPORT MAPPED READS
 mapped_reads_target = os.path.join(segemehl_mapping_dir, 
                                    'segemehl_mapped_reads_count.txt')
-mapped_reads_cmd    = '''zcat ${SOURCE} | samtools view -F 4 - '''\
+mapped_reads_cmd    = '''set -o pipefail; zcat ${SOURCE} | samtools view -F 4 - '''\
                       '''| cut -f 1 | sort | uniq | wc -l > $TARGET'''
 mapped_reads        = env.Command(mapped_reads_target, segemehl_map[0], mapped_reads_cmd) 
 

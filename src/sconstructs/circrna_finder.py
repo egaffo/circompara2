@@ -17,6 +17,7 @@ try:
 
 except NameError:
     varfile = ARGUMENTS.get('VARS', 'vars.py')
+    vars = Variables(varfile)
     vars.Add('FUSION_FILE', 'The file to be parsed: '\
                             'Chimeric.out.junction for STAR', 
             'Chimeric.out.junction')
@@ -92,7 +93,5 @@ results = {'CIRCRNAS':          cfinder[0],
            'BKS_READS':         bks_reads[0],
            'CIRC_READS':        circ_reads[0]}
 
-Return('results')
-
 Clean('.', out_dir)
-
+Return('results')

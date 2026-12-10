@@ -4,7 +4,7 @@ Import('*')
 
 try:
     env = env_linear_quantexp.Clone()
-except NameError:
+except NameError as ne:
     print 'linear_quantexp.scons: cannot import', ne, '. Assume command line script call.'
     varfile = ARGUMENTS.get('VARS', 'vars.py')
     vars = Variables(varfile)

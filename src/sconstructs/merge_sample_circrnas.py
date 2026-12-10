@@ -223,5 +223,5 @@ sample_results = {'CIRI': ciri_compared,
                   'CFINDER': cfinder_compared
                   }
 
-Return('sample_results')
 Clean('.', circRNA_collect_dir)
+Return('sample_results')

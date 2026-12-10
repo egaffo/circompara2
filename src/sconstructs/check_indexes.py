@@ -119,7 +119,7 @@ if genome_indexes_to_build:
 
     if env['GENOME_INDEX'] == '':
         #remove the .1.ht2 suffix
-        env.Replace(GENOME_INDEX = os.path.abspath(str(indexes['HISAT2'][0]))[0:-6])
+        env.Replace(GENOME_INDEX = File(indexes['HISAT2'][0]).abspath[0:-6])
     else:
         indexes['HISAT2'] = [env['GENOME_INDEX'] + suffix for suffix in \
                                                         hisat2_index_suffixes]
@@ -127,21 +127,21 @@ if genome_indexes_to_build:
     if not 'circular' in env['BYPASS']:
         if any([f in env['CIRCRNA_METHODS'] for f in ['testrealign', 'circexplorer2_segemehl']]):
             if env['SEGEMEHL_INDEX'] == '':
-                env.Replace(SEGEMEHL_INDEX = os.path.abspath(str(indexes['SEGEMEHL'][0])))
+                env.Replace(SEGEMEHL_INDEX = File(indexes['SEGEMEHL'][0]).abspath)
             else:
                 indexes['SEGEMEHL'] = [env['SEGEMEHL_INDEX']]
     
         if any([f in env['CIRCRNA_METHODS'] for f in ['ciri', 'circexplorer2_bwa']]):
             if env['BWA_INDEX'] == '':
                 #remove the .amb suffix
-                env.Replace(BWA_INDEX = os.path.abspath(str(indexes['BWA'][0]))[0:-4])
+                env.Replace(BWA_INDEX = File(indexes['BWA'][0]).abspath[0:-4])
             else:
                 indexes['BWA'] = [env['BWA_INDEX'] + suffix for suffix in bwa_index_suffixes]
     
         if 'findcirc' in env['CIRCRNA_METHODS']:
             if env['BOWTIE2_INDEX'] == '':
                 #remove .1.bt2 suffix
-                env.Replace(BOWTIE2_INDEX = os.path.abspath(str(indexes['BOWTIE2'][0]))[0:-6])
+                env.Replace(BOWTIE2_INDEX = File(indexes['BOWTIE2'][0]).abspath[0:-6])
             else:
                 indexes['BOWTIE2'] = [env['BOWTIE2_INDEX'] + suffix for suffix \
                                                          in bowtie2_index_suffixes]
@@ -149,7 +149,7 @@ if genome_indexes_to_build:
         if any([f in env['CIRCRNA_METHODS'] for f in ['circexplorer2_star', 'dcc', 'circrna_finder']]):
             if env['STAR_INDEX'] == '':
                 #index dir
-                env.Replace(STAR_INDEX = os.path.dirname(os.path.abspath(str(indexes['STAR'][0]))))
+                env.Replace(STAR_INDEX = os.path.dirname(File(indexes['STAR'][0]).abspath))
             else:
                 indexes['STAR'] = [os.path.join(env['STAR_INDEX'], 'SA')]
     
@@ -157,7 +157,7 @@ if genome_indexes_to_build:
            '--bowtie1' in env['TOPHAT_PARAMS']:
             if env['BOWTIE_INDEX'] == '':
                 #remove .1.ebwt suffix
-                env.Replace(BOWTIE_INDEX = os.path.abspath(str(indexes['BOWTIE'][0]))[0:-7])
+                env.Replace(BOWTIE_INDEX = File(indexes['BOWTIE'][0]).abspath[0:-7])
             else:
                 indexes['BOWTIE'] = [env['BOWTIE_INDEX'] + suffix for suffix in bowtie_index_suffixes]
 

@@ -46,27 +46,27 @@ indexes = SConscript('build_indexes.py',
 lines = [Value('GENOME_FASTA="' + env['GENOME'] + '"')]
 
 if "HISAT2" in env['INDEXES'].split(","):
-    HISAT2_INDEX	= os.path.abspath(str(indexes['HISAT2'][0]))[0:-6] #remove the .1.ht2 suffix
+    HISAT2_INDEX	= File(indexes['HISAT2'][0]).abspath[0:-6] #remove the .1.ht2 suffix
     lines.append(Value('GENOME_INDEX="' + HISAT2_INDEX + '"'))
 
 if "SEGEMEHL" in env['INDEXES'].split(","):
-    SEGEMEHL_INDEX	= os.path.abspath(str(indexes['SEGEMEHL'][0]))
+    SEGEMEHL_INDEX	= File(indexes['SEGEMEHL'][0]).abspath
     lines.append(Value('SEGEMEHL_INDEX="' + SEGEMEHL_INDEX + '"'))
 
 if "BWA" in env['INDEXES'].split(","):
-    BWA_INDEX	= os.path.abspath(str(indexes['BWA'][0]))[0:-4] #remove the .amb suffix
+    BWA_INDEX	= File(indexes['BWA'][0]).abspath[0:-4] #remove the .amb suffix
     lines.append(Value('BWA_INDEX="' + BWA_INDEX + '"'))
 
 if "BOWTIE2" in env['INDEXES'].split(","):
-    BOWTIE2_INDEX	= os.path.abspath(str(indexes['BOWTIE2'][0]))[0:-6] #remove .1.bt2 suffix
+    BOWTIE2_INDEX	= File(indexes['BOWTIE2'][0]).abspath[0:-6] #remove .1.bt2 suffix
     lines.append(Value('BOWTIE2_INDEX="' + BOWTIE2_INDEX + '"'))
 
 if "BOWTIE" in env['INDEXES'].split(","):
-    BOWTIE_INDEX	= os.path.abspath(str(indexes['BOWTIE'][0]))[0:-7] #remove .1.bt2 suffix
+    BOWTIE_INDEX	= File(indexes['BOWTIE'][0]).abspath[0:-7] #remove .1.bt2 suffix
     lines.append(Value('BOWTIE_INDEX="' + BOWTIE_INDEX + '"'))
 
 if "STAR" in env['INDEXES'].split(","):
-    STAR_INDEX	= os.path.dirname(os.path.abspath(str(indexes['STAR'][0]))) #index dir
+    STAR_INDEX	= os.path.dirname(File(indexes['STAR'][0]).abspath) #index dir
     lines.append(Value('STAR_INDEX="' + STAR_INDEX + '"'))
 
 ## CREATE genePred FILE FOR CIRCexplorer IF ONLY GTF ANNOTATION WERE PROVIDED
@@ -82,7 +82,7 @@ if "GENEPRED" in env['INDEXES'].split(","):
                                 'paste - ${TARGETS[1]} | sed "s_^\\t\([^\\t]*\)\\t\(.*\)_\\1\\t\\1\\t\\2_" '\
                                 '> ${TARGETS[2]}']
                               )
-        lines.append(Value('GENEPRED="' + os.path.abspath(str(genePred[2])) + '"'))
+        lines.append(Value('GENEPRED="' + File(genePred[2]).abspath + '"'))
         lines.append(Value('ANNOTATION="' + File(env['ANNOTATION']).abspath + '"'))
     else:
         if not GetOption('help'):

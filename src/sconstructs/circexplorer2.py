@@ -159,7 +159,7 @@ if env['ALIGNER'].lower() == 'mapsplice':
     bks_sfx = ".ce2ms"
     ##TODO: circ_reads_cmd
  
-CIRCexplorer2_cmd = 'CIRCexplorer2 parse $OPTIONS -b ${TARGETS[0]} -t $ALIGNER $SOURCE | tee ${TARGETS[1]}'
+CIRCexplorer2_cmd = 'set -o pipefail; CIRCexplorer2 parse $OPTIONS -b ${TARGETS[0]} -t $ALIGNER $SOURCE | tee ${TARGETS[1]}'
 ## NOTES: TODO the following comment is a snippet of how to save also stderr into a file and 
 ## output it also to the shell.
 ## command > >(tee -a stdout.log) 2> >(tee -a stderr.log >&2)
@@ -187,7 +187,7 @@ if not env['GENEPRED'] == '':
     CIRCexplorer2_annotate_sources = [File(env['GENEPRED']),
                                       File(env['GENOME_FASTA']),
                                       CIRCexplorer2[0]]
-    CIRCexplorer2_annotate_cmd = ' && '.join(['cd ${TARGETS[0].dir}', 
+    CIRCexplorer2_annotate_cmd = ' && '.join(['set -o pipefail', 'cd ${TARGETS[0].dir}', 
                                  'CIRCexplorer2 annotate $CE2_PARAMS -r '\
                                  '${SOURCES[0].abspath} -g '\
                                  '${SOURCES[1].abspath} -b '\
@@ -237,7 +237,5 @@ results = {'CIRCRNAS':          circ_bed,
            'BKS_READS':         bks_reads[0],
            'CIRC_READS':        circ_reads[0]}
 
-Return('results')
-
 Clean('.', out_dir)
-
+Return('results')

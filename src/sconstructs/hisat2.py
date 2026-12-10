@@ -84,7 +84,7 @@ hisat2_cmd = hisat2_cmd + ''' 2> ${TARGETS[1].abspath} | '''\
 
 hisat2 = env.Command(hisat2_targets, 
                      env['READS'], 
-                     ' && '.join([chdir_working_cmd, 
+                     ' && '.join(['set -o pipefail', chdir_working_cmd, 
                                   hisat2_cmd,
                                   chdir_parent_cmd]))
 

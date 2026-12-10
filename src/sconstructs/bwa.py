@@ -39,7 +39,7 @@ if len(env['READS']) == 2:
 bwa_target = os.path.join(out_dir, env['SAMPLE'] + '_bwa.sam.gz')
 
 ## Map the reads
-bwa_cmd = 'bwa mem $(-t $CPUS $) $BWA_PARAMS $BWA_INDEX' +\
+bwa_cmd = 'set -o pipefail; bwa mem $(-t $CPUS $) $BWA_PARAMS $BWA_INDEX' +\
           ' ' + read_bwa_par + ' | gzip -c > ${TARGETS[0]}'
 
 ## Run the commands
@@ -50,7 +50,7 @@ bwa = env.Command(bwa_target,
 
 ## COUNT AND REPORT MAPPED READS
 mapped_reads_target = os.path.join(out_dir, 'BWA_mapped_reads_count.txt')
-mapped_reads_cmd    = '''zcat ${SOURCE} | samtools view -F 4 - '''\
+mapped_reads_cmd    = '''set -o pipefail; zcat ${SOURCE} | samtools view -F 4 - '''\
                       '''| cut -f 1 | sort | uniq | wc -l > $TARGET'''
 mapped_reads        = env.Command(mapped_reads_target, bwa[0], mapped_reads_cmd)
 

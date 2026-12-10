@@ -1,3 +1,5 @@
+import os
+
 Import('*')
 
 
@@ -15,7 +17,7 @@ except NameError, ne:
     
     env = Environment(ENV = os.environ, variables = vars)
     
-    Help(vars.GenerateHelpText(cmdline_env))
+    Help(vars.GenerateHelpText(env))
     unknown = vars.UnknownVariables()
     if unknown:
         print "Unknown variables:", unknown.keys()

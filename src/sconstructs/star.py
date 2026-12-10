@@ -40,7 +40,7 @@ except NameError:
     env = Environment(ENV = os.environ,
                       variables = vars)
     
-    Help(vars.GenerateHelpText(cmdline_env))
+    Help(vars.GenerateHelpText(env))
     unknown = vars.UnknownVariables()
     if unknown:
         print "Unknown variables:", unknown.keys()
@@ -93,7 +93,7 @@ env.Precious(star[0]) # do not delete old alignment file untill the new one has 
 ## COUNT AND REPORT MAPPED READS
 mappings_file = star[0]
 mapped_reads_target = os.path.join(star_out_dir, 'STAR_mapped_reads_count.txt')
-mapped_reads_cmd    = '''samtools view -F 4 ${SOURCE} '''\
+mapped_reads_cmd    = '''set -o pipefail; samtools view -F 4 ${SOURCE} '''\
                       '''| cut -f 1 | sort | uniq | wc -l > $TARGET'''
 mapped_reads        = env.Command(mapped_reads_target, mappings_file, mapped_reads_cmd)
 

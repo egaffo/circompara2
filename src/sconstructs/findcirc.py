@@ -99,7 +99,7 @@ cat_cmd = 'cat'
 if File(env['READS'][0]).path.endswith('.gz'):
     cat_cmd = 'zcat'
 
-find_circ_cmd = 'unmapped2anchors.py -Q <( ' + cat_cmd + ' ${SOURCES} ) |' + \
+find_circ_cmd = 'set -o pipefail; unmapped2anchors.py -Q <( ' + cat_cmd + ' ${SOURCES} ) |' + \
                 ' bowtie2 $BOWTIE2_PARAMS $( -p $CPUS $) --reorder --score-min=C,-15,0 -q -x ' + \
                 ' $BOWTIE2_INDEX -U - 2> ${TARGETS[2]} | find_circ.py ' + \
                 ' -G $GENOME_FASTA -p ${SAMPLE}_ -s ${TARGETS[3]}' + \

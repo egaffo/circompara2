@@ -40,7 +40,7 @@ target_basename = '_'.join([os.path.splitext(os.path.basename(f))[0] for f in GE
 index_suffixes = ['.idx']
 target  = [target_basename + suffix for suffix in index_suffixes]
 command = '''segemehl.x -d ''' + ' '.join(source) +\
-          ''' -x ${TARGET}''' + EXTRA_PARAMS
+          ''' -x ${TARGET} ''' + EXTRA_PARAMS
 index = env.Command(target, source, command)
 
 Return('index')
