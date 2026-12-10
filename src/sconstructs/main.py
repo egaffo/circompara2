@@ -70,9 +70,9 @@ vars.Add('GENOME_FASTA',
          'The FASTA file with the reference genome', 
          '')
 vars.Add('CIRCRNA_METHODS', 
-	 'Comma separated list of circRNA detection methods to use. '\
-	 'Repeated values will be collapsed. Currently supported: ciri, findcirc, '\
-	 'circexplorer2_star, circexplorer2_bwa, circexplorer2_segemehl, '\
+         'Comma separated list of circRNA detection methods to use. '\
+         'Repeated values will be collapsed. Currently supported: ciri, findcirc, '\
+         'circexplorer2_star, circexplorer2_bwa, circexplorer2_segemehl, '\
          'circexplorer2_tophat, dcc, testrealign, circrna_finder. ',
          'circexplorer2_bwa,'\
          'circexplorer2_segemehl,'\
@@ -228,7 +228,7 @@ vars.Add('MIN_READS',
          2)
 vars.Add('BYPASS', 
          'Skip analysis of linear/circular transcripts. This will also skip '\
-	 'the analysis of linear-to-circular expression correlation. The circular '\
+         'the analysis of linear-to-circular expression correlation. The circular '\
          'analysis includes the pre-filtering of linearly mapping reads. If you '\
          'want to analyze reads already filtered for linear mappings you should '\
          'set "linear,linmap". Choose among linear and or linmap, circular. '\
@@ -358,28 +358,41 @@ env.SetDefault(LINMAPS = None)
 if env['LINMAPS']:
     try:
         env.Replace(LINMAPS = defaultdict(set, ast.literal_eval(str(env['LINMAPS']))))
-    except ValueError as e:
+    except (ValueError, SyntaxError) as e:
         print e
         print '''Malformed LINMAPS string. Please, set as a Python dictionary, '''\
                 '''e.g. {'SAMPLE1': 'path/to/linmaps.bam'}'''
-        exit(-1)
+        Exit(1)
 else:
     env.Replace(LINMAPS = defaultdict(lambda: None))
 
+SUPPORTED_CIRCRNA_METHODS = ['ciri',
+                             'circexplorer2_bwa',
+                             'circexplorer2_segemehl',
+                             'circexplorer2_star',
+                             'circexplorer2_tophat',
+                             'findcirc',
+                             'testrealign',
+                             'dcc',
+                             'circrna_finder']
+
 if not 'circular' in env['BYPASS']:
-    if env['CIRCRNA_METHODS'] == ['']:
-        env.Replace(CIRCRNA_METHODS = ['ciri', 
-                                       'circexplorer2_bwa', 
-                                       'circexplorer2_segemehl',
-                                       'circexplorer2_star', 
-                                       'circexplorer2_tophat', 
-                                       'findcirc', 
-                                       'testrealign',
-                                       'dcc',
-                                       'circrna_finder'])
-    env.Replace(CIRCRNA_METHODS = sorted(set([m.lower() for m in env['CIRCRNA_METHODS'].strip().split(',')])))
+    ## CIRCRNA_METHODS can be given as a comma separated string or as a list
+    methods = env['CIRCRNA_METHODS']
+    if isinstance(methods, basestring):
+        methods = methods.split(',')
+    methods = sorted(set([m.strip().lower() for m in methods if m.strip()]))
+    if not methods:
+        ## empty value: use all supported methods
+        methods = sorted(SUPPORTED_CIRCRNA_METHODS)
+    unsupported = [m for m in methods if m not in SUPPORTED_CIRCRNA_METHODS]
+    if unsupported:
+        print 'ERROR: unsupported CIRCRNA_METHODS value(s): ' + ', '.join(unsupported) +\
+              '. Supported methods are: ' + ', '.join(SUPPORTED_CIRCRNA_METHODS)
+        Exit(1)
+    env.Replace(CIRCRNA_METHODS = methods)
 else:
-    env['CIRCRNA_METHODS'] == ['']
+    env.Replace(CIRCRNA_METHODS = [])
 
 #env.Replace(LINEAR_EXPRESSION_METHODS = env['LINEAR_EXPRESSION_METHODS'].strip().split(','))
 env['LINEAR_EXPRESSION_METHODS'] = ['stringtie'] ## set as the only one supported
@@ -548,13 +561,13 @@ for sample in sorted(samples.keys()):
                     indexes['INDEXES']['BOWTIE'])
 
         ## Findcirc depends on Bowtie2 index. 
-	## N.B: the very find_circ command must be referenced in the dependency declaration,
-	## not the downstream filtering commands. Otherwise, the order 
-	## index -> findcirc -> filter 
-	## could occur also as 
-	## findcirc -> index -> filter
-	## eventually breaking the pipeline
-	if runs_dict[sample]['CIRCULAR_EXPRESSION']['CIRC_METHODS']['FC']:
+        ## N.B: the very find_circ command must be referenced in the dependency declaration,
+        ## not the downstream filtering commands. Otherwise, the order 
+        ## index -> findcirc -> filter 
+        ## could occur also as 
+        ## findcirc -> index -> filter
+        ## eventually breaking the pipeline
+        if runs_dict[sample]['CIRCULAR_EXPRESSION']['CIRC_METHODS']['FC']:
             Depends(runs_dict[sample]['CIRCULAR_EXPRESSION']['CIRC_METHODS']['FC']['UNFILT_RES'], 
                     indexes['INDEXES']['BOWTIE2'])
 
@@ -602,7 +615,7 @@ else:
           ": skipping linear transcript analysis"
     
     gene_exp = env.Command(os.path.join(linexp_dir, 'empty_geneexp.csv'), 
-    			'', 'touch $TARGET')
+                        '', 'touch $TARGET')
     linexp = {'GENE_EXP_ANALYSIS': ['', gene_exp]}
 
 ## COLLECT AND REPORT READ PROCESSING STATISTICS
