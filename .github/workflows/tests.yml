@@ -1,0 +1,91 @@
+name: tests
+
+## Regression tests that do not need the aligners or the circRNA methods:
+## Python 2 syntax, helper scripts, SCons dry-run of ~40 configurations
+## (tests/dryrun_configs.sh) and run provenance (tests/test_run_info.sh).
+## The same environment was reproduced locally (Ubuntu 22.04, system python2,
+## bedtools 2.30, scons-local 3.1.2, UCSC gtfToGenePred v385): all pass.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe in run_info
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python2 python-is-python2 bedtools r-base-core \
+            r-cran-optparse r-cran-data.table
+
+      - name: SCons 3.1.2 (scons-local, as installed by install_circompara) and gtfToGenePred
+        run: |
+          mkdir -p "$HOME/ci/bin" "$HOME/ci/scons"
+          wget -q -O scons-local-3.1.2.tar.gz https://prdownloads.sourceforge.net/scons/scons-local-3.1.2.tar.gz
+          tar -xzf scons-local-3.1.2.tar.gz -C "$HOME/ci/scons"
+          ln -s "$HOME/ci/scons/scons.py" "$HOME/ci/bin/scons"
+          wget -q -O "$HOME/ci/bin/gtfToGenePred" http://hgdownload.cse.ucsc.edu/admin/exe/linux.x86_64.v385/gtfToGenePred
+          chmod +x "$HOME/ci/bin/gtfToGenePred" "$HOME/ci/scons/scons.py"
+          echo "$HOME/ci/bin" >> "$GITHUB_PATH"
+
+      - name: Python 2 syntax check
+        run: |
+          for f in $(git ls-files '*.py'); do python2 -m py_compile "$f" || exit 1; done
+
+      - name: Helper script tests
+        run: |
+          rc=0
+          for t in tests/test_*.sh; do
+            ## needs the ccp2tools R package (Bioconductor): job ccp2tools
+            [ "$t" = tests/test_bks_linear_counts.sh ] && continue
+            echo "::group::$t"
+            bash "$t" || { echo "::error::$t failed"; rc=1; }
+            echo "::endgroup::"
+          done
+          exit $rc
+
+      - name: SCons dry-run of all configurations
+        run: |
+          bash tests/dryrun_configs.sh dryrun_out | tee dryrun_out.txt
+          ! grep -q '^FAIL' dryrun_out.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dryrun-commands
+          path: |
+            dryrun_out
+            dryrun_out.txt
+
+  ## Linear counts on the backsplice ends (ccp2tools + Bioconductor, ~10 min).
+  ## Manual only: the pinned ccp2tools commit must be public (see
+  ## CCP2TOOLS_COMMIT in src/sconstructs/install_tools.py).
+  ccp2tools:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python2 python-is-python2 samtools r-base-core r-cran-optparse \
+            r-cran-data.table libcurl4-openssl-dev libxml2-dev libssl-dev \
+            zlib1g-dev libbz2-dev liblzma-dev
+      - name: Install ccp2tools at the pinned commit
+        run: |
+          commit=$(grep -A1 "^CCP2TOOLS_COMMIT" src/sconstructs/install_tools.py | grep -oE "[0-9a-f]{40}" | head -1)
+          git clone https://github.com/egaffo/ccp2tools.git "$HOME/ccp2tools"
+          git -C "$HOME/ccp2tools" checkout "$commit"
+          mkdir -p "$HOME/R_libs"
+          R_LIBS="$HOME/R_libs" Rscript src/utils/R/install_ccp2tools.R "$HOME/ccp2tools"
+      - name: Linear backsplice counts test
+        run: R_LIBS="$HOME/R_libs" bash tests/test_bks_linear_counts.sh

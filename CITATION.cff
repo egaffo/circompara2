@@ -1,0 +1,51 @@
+# Citation metadata (https://citation-file-format.github.io).
+# TODO (maintainer) before the 0.2.0 release: add the authors' ORCIDs
+# (orcid: https://orcid.org/...), add date-released (YYYY-MM-DD) and the
+# Zenodo concept DOI under 'identifiers' (do not invent them: leave empty until known).
+cff-version: 1.2.0
+title: CirComPara2
+message: >-
+  If you use CirComPara2, please cite the article in
+  'preferred-citation' and the software version you used.
+type: software
+authors:
+  - given-names: Enrico
+    family-names: Gaffo
+    affiliation: University of Padova
+  - given-names: Alessia
+    family-names: Buratin
+  - given-names: Anna
+    family-names: Dal Molin
+  - given-names: Stefania
+    family-names: Bortoluzzi
+    affiliation: University of Padova
+repository-code: 'https://github.com/egaffo/CirComPara2'
+abstract: >-
+  CirComPara2 is a computational pipeline to detect, quantify, and annotate
+  circular RNAs (circRNAs) from RNA-seq data, combining multiple circRNA
+  detection methods and aligners.
+keywords:
+  - circRNA
+  - circular RNA
+  - RNA-seq
+  - bioinformatics pipeline
+  - backsplice junction
+license: GPL-3.0-or-later
+version: 0.2.0
+preferred-citation:
+  type: article
+  authors:
+    - given-names: Enrico
+      family-names: Gaffo
+    - given-names: Alessia
+      family-names: Buratin
+    - given-names: Anna
+      family-names: Dal Molin
+    - given-names: Stefania
+      family-names: Bortoluzzi
+  title: >-
+    Sensitive, reliable and robust circRNA detection from RNA-seq with
+    CirComPara2
+  journal: Briefings in Bioinformatics
+  year: 2021
+  doi: 10.1093/bib/bbab418

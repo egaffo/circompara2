@@ -1,0 +1,237 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "author": [
+    {
+      "@type": "Person",
+      "affiliation": {
+        "@type": "Organization",
+        "legalName": "University of Padova"
+      },
+      "familyName": "Gaffo",
+      "givenName": "Enrico"
+    },
+    {
+      "@type": "Person",
+      "familyName": "Buratin",
+      "givenName": "Alessia"
+    },
+    {
+      "@type": "Person",
+      "familyName": "Dal Molin",
+      "givenName": "Anna"
+    },
+    {
+      "@type": "Person",
+      "affiliation": {
+        "@type": "Organization",
+        "legalName": "University of Padova"
+      },
+      "familyName": "Bortoluzzi",
+      "givenName": "Stefania"
+    }
+  ],
+  "codeRepository": "https://github.com/egaffo/CirComPara2",
+  "description": "CirComPara2 is a computational pipeline to detect, quantify, and annotate circular RNAs (circRNAs) from RNA-seq data, combining multiple circRNA detection methods and aligners.",
+  "keywords": [
+    "circRNA",
+    "circular RNA",
+    "RNA-seq",
+    "bioinformatics pipeline",
+    "backsplice junction"
+  ],
+  "license": "https://spdx.org/licenses/GPL-3.0-or-later",
+  "name": "CirComPara2",
+  "url": "https://github.com/egaffo/CirComPara2",
+  "version": "0.2.0",
+  "issueTracker": "https://github.com/egaffo/CirComPara2/issues",
+  "programmingLanguage": [
+    "Python",
+    "R",
+    "Shell"
+  ],
+  "runtimePlatform": [
+    "Python 2.7",
+    "SCons 3.1.2",
+    "R >= 4.0",
+    "Java (Trimmomatic)",
+    "Perl (CIRI2)"
+  ],
+  "operatingSystem": [
+    "Linux"
+  ],
+  "applicationCategory": "Bioinformatics",
+  "developmentStatus": "active",
+  "buildInstructions": "https://github.com/egaffo/CirComPara2#quick-install",
+  "softwareRequirements": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "python",
+      "softwareVersion": "2.7"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "scons",
+      "softwareVersion": "3.1.2"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "pysam",
+      "softwareVersion": "0.15.4"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "pybedtools",
+      "softwareVersion": "0.8.2"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "HTSeq",
+      "softwareVersion": "0.12.4"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "CIRCexplorer2",
+      "softwareVersion": "2.3.8"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "DCC",
+      "softwareVersion": "0.4.8"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "find_circ",
+      "softwareVersion": "1.2 (commit 8655dca)"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "CIRI2",
+      "softwareVersion": "2.0.6"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "circRNA_finder",
+      "softwareVersion": "1.1"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TopHat",
+      "softwareVersion": "2.1.0"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Bowtie",
+      "softwareVersion": "1.1.2"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Bowtie2",
+      "softwareVersion": "2.4.1"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "HISAT2",
+      "softwareVersion": "2.1.0"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "BWA",
+      "softwareVersion": "0.7.15"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "STAR",
+      "softwareVersion": "2.6.1e"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "segemehl",
+      "softwareVersion": "0.3.4"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "SAMtools",
+      "softwareVersion": "1.10"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "BEDTools",
+      "softwareVersion": "2.29.2"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "StringTie",
+      "softwareVersion": "2.1.4"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Cufflinks (gffread)",
+      "softwareVersion": "2.2.1"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Trimmomatic",
+      "softwareVersion": "0.39"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "FastQC",
+      "softwareVersion": "0.11.9"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "gtfToGenePred (UCSC)",
+      "softwareVersion": "v385"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "GNU parallel",
+      "softwareVersion": "20200922"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R optparse"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R data.table"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R plyr"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R bedr"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "R R.utils"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "ccp2tools (R package, https://github.com/egaffo/ccp2tools)",
+      "softwareVersion": "pinned commit in src/sconstructs/install_tools.py"
+    }
+  ],
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "@id": "https://doi.org/10.1093/bib/bbab418",
+    "name": "Sensitive, reliable and robust circRNA detection from RNA-seq with CirComPara2",
+    "isPartOf": {
+      "@type": "Periodical",
+      "name": "Briefings in Bioinformatics"
+    },
+    "datePublished": "2021"
+  },
+  "softwareVersion": "0.2.0",
+  "dateModified": "2026-12-12",
+  "readme": "https://github.com/egaffo/CirComPara2#readme",
+  "releaseNotes": "https://github.com/egaffo/CirComPara2/blob/master/CHANGELOG.md",
+  "continuousIntegration": "https://github.com/egaffo/CirComPara2/actions"
+}
