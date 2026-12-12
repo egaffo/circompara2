@@ -232,7 +232,9 @@ env.Command(os.path.join(bin_dir, "${SOURCE.file}"), TRIMMOMATIC[1], SymLink)
 
 # FASTQC
 FASTQC_zip = 'fastqc_v0.11.9.zip'
-FASTQC_link = 'http://www.bioinformatics.babraham.ac.uk/projects/fastqc/' + FASTQC_zip
+## https: the http URL redirects to a malformed host name
+## ('www.bioinformatics.babraham.ac.ukprojects'), so wget fails
+FASTQC_link = 'https://www.bioinformatics.babraham.ac.uk/projects/fastqc/' + FASTQC_zip
 FASTQC_target = [os.path.join(tools_dir, FASTQC_zip), 
                  os.path.join(tools_dir, 'FastQC', 'fastqc')]
 #FASTQC_source = 
