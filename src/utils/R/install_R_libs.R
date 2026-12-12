@@ -13,7 +13,10 @@ ncpus <- as.integer(Sys.getenv('CPUS'))
 if(is.na(ncpus)){
     ncpus <- 1
 }
-install.packages(packs, repos="https://cloud.r-project.org/", dependencies = T, Ncpus = ncpus)
+## CRAN repository: CCP2_CRAN_REPO can point to a dated snapshot (e.g.
+## https://packagemanager.posit.co/cran/2026-12-11) for reproducible installs
+cran <- Sys.getenv("CCP2_CRAN_REPO", "https://cloud.r-project.org/")
+install.packages(packs, repos=cran, dependencies = T, Ncpus = ncpus)
 
 #if (!requireNamespace("BiocManager", quietly = TRUE))
 #    install.packages("BiocManager")

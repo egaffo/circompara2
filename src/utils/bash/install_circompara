@@ -12,6 +12,8 @@ export R_LIBS=$CIRCOMPARA_HOME/tools/R_libs
 ## install Scons
 cd $CIRCOMPARA_HOME/tools;
 wget -N -c http://prdownloads.sourceforge.net/scons/scons-local-3.1.2.tar.gz;
+echo "642e90860b746fa18fac08c7a22de6bfa86110ae7c56d7f136f7e5fb0d8f4f44  scons-local-3.1.2.tar.gz" | sha256sum -c - || \
+    { echo "install_circompara: scons-local-3.1.2.tar.gz is corrupted or changed (SHA-256 mismatch): delete it and retry" >&2; exit 1; }
 mkdir -p scons
 tar -xf scons-local-3.1.2.tar.gz -C scons ; 
 ln -sf $CIRCOMPARA_HOME/tools/scons/scons.py $CIRCOMPARA_HOME/bin/scons;

@@ -8,6 +8,17 @@ def SymLink(target, source, env):
         os.remove(link)
     os.symlink(os.path.abspath(str(source[0])), link)
 
+def fetch(url, sha256):
+    '''Command that downloads url into the first target and checks its
+    SHA-256 checksum. A download that does not match (a changed or
+    corrupted archive) is deleted and the step fails. The checksums are
+    those of the archives used by the tested installations (2026-12); all
+    but find_circ (pinned commit) and gtfToGenePred (v385) were also
+    byte-identical to archives downloaded in 2018-2021.'''
+    return '( wget -O ${TARGETS[0]} ' + url + ' && ' +\
+           'echo "' + sha256 + '  ${TARGETS[0]}" | sha256sum -c - ) || ' +\
+           '{ rm -f ${TARGETS[0]}; false; }'
+
 env = Environment(ENV=os.environ, SHELL = '/bin/bash')
 tools_dir = os.path.join(env['ENV']['CIRCOMPARA_HOME'], 'tools')
 bin_dir = os.path.join(env['ENV']['CIRCOMPARA_HOME'], 'bin')
@@ -34,6 +45,12 @@ else:
 
 env.PrependENVPath('PYTHONPATH', python_lib_dir)
 
+## Python packages: versions of the requested packages and of their
+## dependencies are fixed by a pip constraints file
+PIP_CONSTRAINTS = os.path.join(env['ENV']['CIRCOMPARA_HOME'], 'src',
+                               'sconstructs', 'python2_constraints.txt')
+PIP_INSTALL = 'pip install -c ' + PIP_CONSTRAINTS + ' '
+
 ## PIP
 ## use virtualenv pip if run inside virtualenv
 if env['ENV']['VIRTUAL_ENV']:
@@ -57,7 +74,7 @@ else:
 PYSAM_dir = os.path.join(python_lib_dir, 'pysam')
 PYSAM_target = [os.path.join(PYSAM_dir, 'samtools.py')]
 PYSAM = env.Command(PYSAM_target, [pip], 
-                        ['pip install --ignore-installed ' + SET_PIP_USER + ' pysam==0.15.4'])
+                        [PIP_INSTALL + '--ignore-installed ' + SET_PIP_USER + ' pysam==0.15.4'])
 
 
 # BIOPYTHON
@@ -67,7 +84,7 @@ PYSAM = env.Command(PYSAM_target, [pip],
 BIOPYTHON_dir = os.path.join(python_lib_dir, 'Bio')
 BIOPYTHON_target = [os.path.join(BIOPYTHON_dir, 'SeqIO', 'FastaIO.py')]
 BIOPYTHON = env.Command(BIOPYTHON_target, [pip, PYSAM], 
-                        ['pip install ' + SET_PIP_USER + ' biopython==1.76']) #--ignore-installed 
+                        [PIP_INSTALL + SET_PIP_USER + ' biopython==1.76']) #--ignore-installed 
 
 ## CYTHON
 #cython_dir = os.path.join(python_lib_dir, 'cython')
@@ -75,7 +92,7 @@ if env['ENV']['VIRTUAL_ENV']:
     cython_target = [os.path.join(env['ENV']['VIRTUAL_ENV'], 'bin', 'cython')]
 else:
     cython_target = [os.path.join(tools_dir, 'bin', 'cython')]
-cython_cmd = 'pip install ' + SET_PIP_USER + ' Cython==0.29.19 --install-option="--no-cython-compile"' #--ignore-installed 
+cython_cmd = PIP_INSTALL + SET_PIP_USER + ' Cython==0.29.19 --install-option="--no-cython-compile"' #--ignore-installed 
 cython = env.Command(cython_target,
                      [pip, PYSAM],
                      cython_cmd)
@@ -90,7 +107,7 @@ if env['ENV']['VIRTUAL_ENV']:
 else:
     HTSeq_target.append(os.path.join(tools_dir, 'bin', 'htseq-count'))
 HTSeq = env.Command(HTSeq_target, [pip, cython, PYSAM], 
-                    ['pip install ' + SET_PIP_USER + ' HTSeq==0.12.4']) # --ignore-installed
+                    [PIP_INSTALL + SET_PIP_USER + ' HTSeq==0.12.4']) # --ignore-installed
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), HTSeq[1], SymLink)
 
 # CIRCEXPLORER2
@@ -103,7 +120,7 @@ else:
 ## build and these do not exist for Python 2.7. v0.8.2 is the version used
 ## by working CirComPara2 installations.
 CIRCEXPLORER2 = env.Command(CIRCEXPLORER2_target, [pip, HTSeq, PYSAM, cython],
-                           ['pip install ' + SET_PIP_USER + ' pybedtools==0.8.2 circexplorer2==2.3.8']) #--ignore-installed not added because it will install pysam > v0.15.4 that does not support reading gzip'd files
+                           [PIP_INSTALL + SET_PIP_USER + ' pybedtools==0.8.2 circexplorer2==2.3.8']) #--ignore-installed not added because it will install pysam > v0.15.4 that does not support reading gzip'd files
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), CIRCEXPLORER2[0], SymLink)
 
 # DCC
@@ -111,7 +128,7 @@ env.Command(os.path.join(bin_dir, "${SOURCE.file}"), CIRCEXPLORER2[0], SymLink)
 pandas_dir = os.path.join(python_lib_dir, 'pandas')
 pandas = env.Command([os.path.join(pandas_dir, '__init__.py')], 
                          [pip, HTSeq, PYSAM], 
-                         'pip install ' + SET_PIP_USER + ' pandas==0.23') #--ignore-installed 
+                         PIP_INSTALL + SET_PIP_USER + ' pandas==0.23') #--ignore-installed 
 
 dcc_dir = os.path.join(tools_dir, 'DCC-0.4.8')
 dcc_tar = 'v0.4.8.tar.gz'
@@ -124,7 +141,7 @@ else:
 dcc_target.append(os.path.join(python_lib_dir, 'DCC-0.4.8-py'+ PYTHON_VERSION +'.egg'))
 dcc = env.Command(dcc_target, 
                   [pandas, PYSAM], 
-                  ['wget -O ${TARGETS[0]} ' + dcc_url,
+                  [fetch(dcc_url, '2e2b01ce82d7e3436f89dbbf2fd2b442fd6cf41bd4aa91637c561ce4ff72443e'),
                    'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                    'cd ' + dcc_dir + ' && '\
                    'cp ' + os.path.join(env['ENV']['CIRCOMPARA_HOME'], 
@@ -152,7 +169,7 @@ HISAT2_target = [os.path.join(tools_dir, HISAT2_zip),
                  os.path.join(tools_dir, 'hisat2-2.1.0', 'hisat2'),
                  os.path.join(tools_dir, 'hisat2-2.1.0', 'hisat2-build')]
 #HISAT2_source = HISAT2_link
-HISAT2 = env.Command(HISAT2_target, [], ['wget -O ${TARGETS[0]} ' + HISAT2_link,
+HISAT2 = env.Command(HISAT2_target, [], [fetch(HISAT2_link, '7f68df59db7db93b8a4710d934d75577ac9138ecccc2a8b26d700925354c09bc'),
                                          'unzip -o -u -d ${TARGETS[0].dir} ${TARGETS[0]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), HISAT2[1], SymLink)
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), HISAT2[2], SymLink)
@@ -165,7 +182,7 @@ BOWTIE2_target = [os.path.join(tools_dir, BOWTIE2_zip),
                   os.path.join(tools_dir, 'bowtie2-2.4.1-linux-x86_64', 'bowtie2-inspect'),
                   os.path.join(tools_dir, 'bowtie2-2.4.1-linux-x86_64', 'bowtie2-build')]
 #BOWTIE2_source = 
-BOWTIE2 = env.Command(BOWTIE2_target, [], ['wget -O ${TARGETS[0]} ' + BOWTIE2_link,
+BOWTIE2 = env.Command(BOWTIE2_target, [], [fetch(BOWTIE2_link, 'ebe756f477256e7a3573977ab498cb584be389765990f0461e64cbb665c1c1ab'),
                                            'unzip -o -u -d ${TARGETS[0].dir} ${TARGETS[0]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), BOWTIE2[1], SymLink)
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), BOWTIE2[2], SymLink)
@@ -178,7 +195,7 @@ BWAMEM_link = 'https://sourceforge.net/projects/bio-bwa/files/bwakit/' + BWAMEM_
 BWAMEM_target = [os.path.join(tools_dir, BWAMEM_tar),
                  os.path.join(tools_dir, 'bwa.kit', 'bwa')]
 #BWAMEM_source = 
-BWAMEM = env.Command(BWAMEM_target, [], ['wget -O ${TARGETS[0]}  ' + BWAMEM_link,
+BWAMEM = env.Command(BWAMEM_target, [], [fetch(BWAMEM_link, '0a7b11971bc7916b68e9df35a364afe77cb3000df02ffb3a6fbd1aff9be5878c'),
                                          'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), BWAMEM[1], SymLink)
 
@@ -188,7 +205,7 @@ STAR_link = 'https://github.com/alexdobin/STAR/archive/' + STAR_tar
 STAR_target = [os.path.join(tools_dir, 'STAR_' + STAR_tar), 
                os.path.join(tools_dir, 'STAR-2.6.1e', 'bin', 'Linux_x86_64_static', 'STAR')]
 #STAR_source = 
-STAR = env.Command(STAR_target, [], ['wget -O ${TARGETS[0]} ' + STAR_link,
+STAR = env.Command(STAR_target, [], [fetch(STAR_link, 'a76501d3184ab9748960be3fbcf3bfefd75be4877f2a97e5ee9d7aa1f1d320ae'),
                                      'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), STAR[1], SymLink)
 
@@ -201,7 +218,7 @@ HTSLIB_link = 'https://github.com/samtools/htslib/releases/download/1.10.2/' +\
               HTSLIB_tar
 HTSLIB = env.Command(HTSLIB_target,
                      [],
-                     ['wget -O $TARGET  ' + HTSLIB_link,
+                     [fetch(HTSLIB_link, 'e3b543de2f71723830a1e0472cf5489ec27d0fbeb46b1103e14a11b7177d1939'),
                       'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                       ' && '.join(['cd ' + HTSLIB_dir, 
                                    './configure --prefix=`pwd`',
@@ -227,8 +244,7 @@ env.PrependENVPath('PKG_CONFIG_PATH',
                    os.path.dirname(HTSLIB[1].abspath))
 SEGEMEHL = env.Command(SEGEMEHL_target,
                        HTSLIB,
-                       ['wget -O $TARGET  ' + SEGEMEHL_link,
-                       'echo "' + SEGEMEHL_sha256 + '  ${TARGETS[0]}" | sha256sum -c -',
+                       [fetch(SEGEMEHL_link, SEGEMEHL_sha256),
                        'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                        'cd ${TARGETS[1].dir} && make all',
                        'cd ' + Dir('.').abspath])
@@ -241,7 +257,7 @@ TRIMMOMATIC_link = 'http://www.usadellab.org/cms/uploads/supplementary/Trimmomat
 TRIMMOMATIC_target = [os.path.join(tools_dir, TRIMMOMATIC_zip), 
                       os.path.join(tools_dir, 'Trimmomatic-0.39', 'trimmomatic-0.39.jar')]
 #TRIMMOMATIC_source = 
-TRIMMOMATIC = env.Command(TRIMMOMATIC_target, [], ['wget -O $TARGET  ' + TRIMMOMATIC_link,
+TRIMMOMATIC = env.Command(TRIMMOMATIC_target, [], [fetch(TRIMMOMATIC_link, '2f97e3a237378d55c221abfc38e4b11ea232c8a41d511b8b4871f00c0476abca'),
                                                    'unzip -o -u -d ${TARGETS[0].dir} ${TARGETS[0]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), TRIMMOMATIC[1], SymLink)
 
@@ -254,7 +270,7 @@ FASTQC_link = 'https://www.bioinformatics.babraham.ac.uk/projects/fastqc/' + FAS
 FASTQC_target = [os.path.join(tools_dir, FASTQC_zip), 
                  os.path.join(tools_dir, 'FastQC', 'fastqc')]
 #FASTQC_source = 
-FASTQC = env.Command(FASTQC_target, [], ['wget -O $TARGET  ' + FASTQC_link,
+FASTQC = env.Command(FASTQC_target, [], [fetch(FASTQC_link, '15510a176ef798e40325b717cac556509fb218268cfdb9a35ea6776498321369'),
                                          'unzip  -o -u -d ${TARGETS[0].dir} ${TARGETS[0]} '\
                                          '&& chmod +x ${TARGETS[1]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), FASTQC[1], SymLink)
@@ -268,7 +284,7 @@ BEDTOOLS_target = [os.path.join(tools_dir, BEDTOOLS_tar),
                    os.path.join(BEDTOOLS_dir, 'bin', 'bedtools')]
 #BEDTOOLS_source = 
 BEDTOOLS = env.Command(BEDTOOLS_target, [], 
-                       ['wget -O $TARGET ' + BEDTOOLS_link, 
+                       [fetch(BEDTOOLS_link, 'e3f1bf9e58740e60c3913390fe95b0c7f8fd99ceade8a406e28620448a997054'), 
                         'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}', 
                         'cd ' + BEDTOOLS_dir + ' && make', 
                         'cd ' + Dir('.').abspath])
@@ -281,7 +297,7 @@ SAMTOOLS_link = 'https://github.com/samtools/samtools/releases/download/1.10/' +
 SAMTOOLS_target = [os.path.join(tools_dir, 'samtools-1.10.tar.bz2'),
                    os.path.join(SAMTOOLS_dir, 'samtools')]
 #SAMTOOLS_source = 
-SAMTOOLS = env.Command(SAMTOOLS_target, [], ['wget -O $TARGET  ' + SAMTOOLS_link,
+SAMTOOLS = env.Command(SAMTOOLS_target, [], [fetch(SAMTOOLS_link, '7b9ec5f05d61ec17bd9a82927e45d8ef37f813f79eb03fe06c88377f1bd03585'),
                                              'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                                              'cd ' + SAMTOOLS_dir + ' && '\
                                              'make prefix=' + SAMTOOLS_dir + ' install',
@@ -301,7 +317,7 @@ CUFFLINKS_target = [os.path.join(tools_dir, CUFFLINKS_tar),
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'gffread'),
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'gtf_to_sam')]
 #CUFFLINKS_source = 
-CUFFLINKS = env.Command(CUFFLINKS_target, [], ['wget -O $TARGET  ' + CUFFLINKS_link,
+CUFFLINKS = env.Command(CUFFLINKS_target, [], [fetch(CUFFLINKS_link, '39f812452cae26462e5d2671d38104d9e8ef30aaf9ab6dea8ca57f50f46448e4'),
                                                'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}'])
 for t2link in CUFFLINKS[1:]:
     env.Command(os.path.join(bin_dir, "${SOURCE.file}"), t2link, SymLink)
@@ -313,7 +329,7 @@ CIRI_link = 'http://downloads.sourceforge.net/project/ciri/CIRI2/' + CIRI_zip
 CIRI_target = [os.path.join(tools_dir, CIRI_zip), 
                os.path.join(tools_dir, 'CIRI_v2.0.6', 'CIRI2.pl')]
 #CIRI_source = 
-CIRI = env.Command(CIRI_target, [], ['wget -O ${TARGETS[0]} ' + CIRI_link,
+CIRI = env.Command(CIRI_target, [], [fetch(CIRI_link, 'd0baef7e6b4589110f7cbc39f2ed168a4b86bc54d3b12360587d5336ae65e69b'),
                                      'unzip -o -u -d ${TARGETS[0].dir} ${TARGETS[0]}'])
 env.Command(os.path.join(bin_dir, "CIRI.pl"), CIRI[1], SymLink)
 
@@ -326,7 +342,7 @@ FINDCIRC_target = [os.path.join(tools_dir, FINDCIRC_tar),
                    os.path.join(tools_dir, 'find_circ-8655dca54970fcf7e92e22fbf57e1188724dda7d', 'find_circ.py'),
                    os.path.join(tools_dir, 'find_circ-8655dca54970fcf7e92e22fbf57e1188724dda7d', 'unmapped2anchors.py')]
 #FINDCIRC_source = 
-FINDCIRC = env.Command(FINDCIRC_target, [], ['wget -O $TARGET  ' + FINDCIRC_link,
+FINDCIRC = env.Command(FINDCIRC_target, [], [fetch(FINDCIRC_link, '6a2dfb081b42a72513b0c3b230bfd487ee3ccfcd1024c170f8d409ac54fecd33'),
                                              'unzip -o -u -d ' + tools_dir + ' ${TARGETS[0]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), FINDCIRC[1], SymLink)
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), FINDCIRC[2], SymLink)
@@ -335,7 +351,7 @@ env.Command(os.path.join(bin_dir, "${SOURCE.file}"), FINDCIRC[2], SymLink)
 gtfToGenePred_link = 'http://hgdownload.cse.ucsc.edu/admin/exe/linux.x86_64.v385/gtfToGenePred'
 gtfToGenePred_target = [os.path.join(tools_dir, 'gtfToGenePred')]
 gtfToGenePred = env.Command(gtfToGenePred_target, [], 
-                            ['wget -O $TARGET ' + gtfToGenePred_link, 
+                            [fetch(gtfToGenePred_link, 'e53017672e696ee5382a950d41db73f3221f34e6cd152ac67b5d70822c0d708d'), 
                             Chmod('$TARGET', 0775)])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), gtfToGenePred, SymLink)
 
@@ -389,7 +405,7 @@ BOWTIE1_target = [os.path.join(tools_dir, BOWTIE1_zip),
                   os.path.join(tools_dir, BOWTIE1_dir, 'bowtie-build')]
 BOWTIE1 = env.Command(BOWTIE1_target, 
                       [], 
-                      ['wget -O ${TARGETS[0]} ' + BOWTIE1_link,
+                      [fetch(BOWTIE1_link, '9c52d0e62ca8926d9eedb5e11b2f415aeb76d41057314637ad967079c332b613'),
                        'unzip -o -u -d ${TARGETS[0].dir} ${TARGETS[0]}']
                      )
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), BOWTIE1[1], SymLink)
@@ -406,7 +422,7 @@ tophat2_target = [os.path.join(tools_dir, tophat2_tar),
 
 tophat2 = env.Command(tophat2_target, 
                       [], 
-                      ['wget -O ${TARGETS[0]} ' + tophat2_url, 
+                      [fetch(tophat2_url, '8579764a5d4cf2c6c94f8567cd94218882bf993a9a9eab1f9744e53c801d4a2f'), 
                        'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}']
                      )
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), tophat2[1], SymLink)
@@ -419,7 +435,7 @@ stringtie_target = [os.path.join(tools_dir, stringtie_tar),
                     os.path.join(tools_dir, stringtie_dir, 'stringtie')]
 stringtie = env.Command(stringtie_target, 
                         [], 
-                        ['wget -O ${TARGETS[0]} ' + stringtie_url,
+                        [fetch(stringtie_url, '3bfa98ea4c60da791ff06db2c70ce045c2b89ae49cebbe7a621a04104adfa2df'),
                          'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}']
                         )
 
@@ -439,7 +455,7 @@ cfinder_target = [os.path.join(tools_dir, cfinder_tar),
                  ]
 cfinder = env.Command(cfinder_target,
                       [],
-                      ['wget -O ${TARGETS[0]} ' + cfinder_url,
+                      [fetch(cfinder_url, '2d836216b1939967518cfce62f6451ab6404974210c75a2959912ad27607fca4'),
                        'tar -xzf ${TARGETS[0]} -C ${TARGETS[0].dir}'])
 for t in cfinder[1:]:
     env.Command(os.path.join(bin_dir, "${SOURCE.file}"), t, SymLink)
@@ -456,7 +472,7 @@ parallel_target = [os.path.join(tools_dir, parallel_tar),
                    os.path.join(parallel_dir, 'bin', 'parallel')]
 parallel = env.Command(parallel_target,
                       [],
-                      ['wget -O ${TARGETS[0]} ' + parallel_url,
+                      [fetch(parallel_url, 'af91f9ed84df65930a09cfaff68d68556905cbf9d96e695e87af3586ee564ab7'),
                        'tar -xf ${TARGETS[0]} -C ' + parallel_dir])
 for t in parallel[1:]:
     env.Command(os.path.join(bin_dir, "${SOURCE.file}"), t, SymLink)

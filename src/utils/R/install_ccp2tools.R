@@ -22,7 +22,11 @@ own_libs <- unique(c(lib, .Library.site, .Library))
 
 ncpus <- suppressWarnings(as.integer(Sys.getenv("CPUS")))
 if (is.na(ncpus)) ncpus <- 1L
-options(repos = c(CRAN = "https://cloud.r-project.org"), Ncpus = ncpus)
+## CRAN repository: CCP2_CRAN_REPO can point to a dated snapshot (see
+## install_R_libs.R); Bioconductor packages come from the Bioconductor
+## release matching the R version (BiocManager)
+options(repos = c(CRAN = Sys.getenv("CCP2_CRAN_REPO", "https://cloud.r-project.org")),
+        Ncpus = ncpus)
 
 installed <- function() rownames(installed.packages(lib.loc = own_libs))
 
