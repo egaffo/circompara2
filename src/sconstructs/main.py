@@ -276,8 +276,9 @@ vars.Add('PE_AS_SE',
          'paired and the unpaired survivors are used, otherwise the two read files as '\
          'given. The reads of both mates are merged into one single-end FASTQ (mate '\
          'number kept, so fragment-level counts still merge the two mates of a '\
-         'fragment), aligned with HISAT2 as single-end reads and given to every circRNA '\
-         'method as single-end reads (CIRC_MAPPING is ignored for these samples). '\
+         'fragment), aligned with HISAT2 as single-end reads (with --no-softclip, unless '\
+         '--sp is set in HISAT2_EXTRA_PARAMS) and given to every circRNA method as '\
+         'single-end reads (CIRC_MAPPING is ignored for these samples). '\
          'Stranded libraries: set the paired-end type (--rna-strandness RF or FR in '\
          'HISAT2_EXTRA_PARAMS); the antisense mate is reverse complemented, so all '\
          'reads become sense (forward-stranded single-end, --rna-strandness F) and '\

@@ -268,6 +268,9 @@ Below there is the full list of the parameters.
     UNSTRANDED_CIRCS: Force unstranded circRNAs even if stranded library was used
         default: False
 
+    PE_AS_SE: Set True to process paired-end samples as single-end reads, e.g. for degraded/fragmented RNA where trimming often discards one mate. Each mate is kept or discarded independently (with PREPROCESSOR=trimmomatic both paired and unpaired survivors are used), the reads of both mates are aligned with HISAT2 as single-end reads and given to every circRNA method as single-end reads. See "Paired-end reads processed as single-end reads" below.
+        default: False
+
     SAM_SORT_MM: Value for samtools sort -m option
         default: 768M
 
@@ -418,6 +421,80 @@ Some tools in circompara2 require special parameters to handle properly stranded
 ``` python
 HISAT2_EXTRA_PARAMS = "--rna-strandness RF"
 ```
+
+## Paired-end reads processed as single-end reads (`PE_AS_SE`)
+
+With degraded or fragmented RNA, after quality trimming the second mate of
+many pairs is too short or missing. In the default paired-end processing
+such a pair is lost as a whole: Trimmomatic's unpaired survivors are not
+used, and HISAT2 runs with `--no-mixed --no-discordant`. Set
+
+``` python
+PE_AS_SE = 'True'
+```
+
+to process the paired-end samples as single-end reads:
+
+1. **Preprocessing.** With `PREPROCESSOR = 'trimmomatic'` Trimmomatic still
+   runs in paired-end mode (keeping its palindrome adapter clipping), and
+   both the paired (`*.P.qtrim.gz`) and the unpaired (`*.U.qtrim.gz`)
+   survivors of each mate are used. Without preprocessing the two read
+   files are used as given.
+2. **One single-end read file per sample**
+   (`samples/<sample>/processings/pe_as_se/<sample>.pe_as_se.fq.gz`): the
+   reads of mate 1 and mate 2, with headers `@<read id> <mate> ...`. The
+   aligners cut read names at the first space, so the two mates of a
+   fragment keep the same name in the linear alignments and the linear
+   counts on the backsplice ends still count fragments. In the circRNA
+   detection input the mate number becomes a read ID suffix (`<id>\1`,
+   `<id>\2`), and the circRNA read counts merge the two mates of a fragment
+   when both are found, as for paired-end samples.
+3. **Alignment.** HISAT2 aligns this file as single-end reads; its
+   unaligned reads go to *every* circRNA method as single-end reads
+   (`CIRC_MAPPING` is ignored for these samples). StringTie quantifies the
+   single-end alignments. FastQC runs on the merged file, and its average
+   read length is used for the StringTie raw counts.
+4. **Stranded libraries.** Give the paired-end library type as usual
+   (`HISAT2_EXTRA_PARAMS = "--rna-strandness RF"` or `FR`). The antisense
+   mate (mate 1 for `RF`, mate 2 for `FR`) is reverse complemented when the
+   merged file is made, so all the reads are sense to the transcript, and
+   the run continues as a forward-stranded single-end library: HISAT2
+   `--rna-strandness F`, TopHat2 `--library-type fr-secondstrand`, DCC `-ss`,
+   find_circ `--stranded --strandpref`, linear backsplice counts on the
+   forward strand. If `STRINGTIE_PARAMS` contains `--rf` it is replaced by
+   `--fr`.
+5. **Read statistics** (`processing_and_mapped_read_counts.csv`) count
+   reads: raw reads are both mates of every pair, clean reads every
+   surviving mate (paired or not).
+
+Single-end samples in the same project are processed as usual. Not
+supported (the run stops with an error): stranded libraries given as
+`--rna-strandness F` or `R` with paired-end samples, stranded libraries
+with a mix of single-end and paired-end samples, and stranded libraries
+with pre-computed alignments (`LINMAPS`), whose reads keep the original
+paired-end orientation. With `BYPASS = 'linear,linmap'` the circRNA
+methods get all the merged (trimmed) reads.
+
+Differences to expect from paired-end mode:
+
+- In paired-end mode a pair whose mates face outwards (a typical
+  circular-template pair) is discordant and goes to circRNA detection as a
+  whole. Single-end reads lose this signal; to compensate, HISAT2 runs
+  with `--no-softclip` for these samples, so a read crossing a backsplice
+  by a few bases is not aligned linearly with a soft clip. Set `--sp` (soft
+  clipping penalty) in `HISAT2_EXTRA_PARAMS` to keep HISAT2's soft clipping.
+- More reads align linearly (a pair with one unalignable mate is no longer
+  unaligned as a whole), and the linear backsplice counts can be a bit
+  higher.
+- StringTie coverage and the gene/transcript raw counts are higher when
+  the two mates of a pair overlap (short inserts): StringTie counts the
+  overlap once for a pair, twice for two single-end reads. TPM/FPKM-based
+  comparisons between samples of the same run are not affected; do not
+  compare raw counts between a paired-end and a `PE_AS_SE` run.
+
+On the bundled test data (intact reads) `PE_AS_SE` finds 204 of the 205
+circRNAs of paired-end mode, the same reliable circRNAs plus one, and
+circRNA read counts correlate with r = 0.999.
 
 # Appendix
 

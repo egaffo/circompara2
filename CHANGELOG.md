@@ -55,5 +55,25 @@ All notable changes to CirComPara2 are documented here. The format follows
 - samtools 0.1.20 and the PATH swap for circRNA_finder.
 
 ### Added
+- **`PE_AS_SE` option: process paired-end samples as single-end reads**
+  (default `False`), for degraded/fragmented RNA where trimming often
+  discards one mate. Each mate is kept or discarded independently (with
+  Trimmomatic, paired and unpaired survivors are used), the reads of both
+  mates are merged into one single-end FASTQ per sample (new
+  `src/utils/python/pe_as_se_reads.py`; mates keep the same read name in the
+  alignments, and the mate number is carried into the circRNA input as the
+  `\1`/`\2` ID suffix, so fragment-level counts still merge the two mates),
+  aligned with HISAT2 as single-end reads (`--no-softclip`, unless `--sp` is
+  given, so that reads crossing a backsplice by a few bases still reach the
+  circRNA methods, as their discordant pairs do in paired-end mode) and given
+  to every circRNA method as single-end reads. Stranded `RF`/`FR` libraries are converted to sense
+  reads (`--rna-strandness F` and matching TopHat2, DCC, find_circ,
+  StringTie and linear-count strand options). Read statistics count reads
+  (`collect_read_stats.R --pe_as_se`). Stranded data with `LINMAPS`, or with
+  a mix of single-end and paired-end samples, is rejected. See the README.
+  Test helpers: `tests/test_pe_as_se_reads.sh`,
+  `tests/test_collect_read_stats.sh`, `tests/make_degraded_reads.py` (builds
+  a degraded copy of the test reads deterministically), dry-run assertions.
+- `trim_read_header.py -m`: take the mate number from the read description.
 - Tests: `tests/test_bks_linear_counts.sh` (linear counts on a BAM built
   with known counts), dry-run assertions for the linear counting commands.
