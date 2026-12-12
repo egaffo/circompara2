@@ -136,6 +136,13 @@ unchanged.
   stopped the script. **Results change**: one more 1-read testrealign
   circRNA in each test layout (PE `HIPK3:27967-28014`, SE
   `HIPK3:94949-95024`); `reliable_circexp.csv` unchanged.
+- CIRI2 results depended on the path of the project directory: CIRI2 `-T`
+  splits its input SAM by size, and BWA's `@PG` header line (with absolute
+  paths) moved the chunk borders, where reads can be lost or counted twice.
+  The `@PG` line is now removed from CIRI2's input. **Results change**:
+  CIRI2 raw outputs and read statistics can change by reads at the chunk
+  borders (test data: CIRI read statistics of 3 SE samples changed by 1);
+  CirComPara2 circRNA tables of the test data unchanged.
 - `circompara2 -h` failed in a directory without `meta.csv`.
 - `run_info`: the `user` entry was split over two lines for a user ID
   without a name (e.g. `docker run -u`).
