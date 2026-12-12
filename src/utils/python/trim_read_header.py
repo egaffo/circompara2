@@ -24,7 +24,8 @@ def fq_blocks(lines):
     except StopIteration:
         pass
 
-def output_fixed(filename, suffix, keep_description = False):
+def output_fixed(filename, suffix, keep_description = False,
+                 mate_in_description = False):
 
     ## handle compressed files 
     if filename.endswith('.gz'):
@@ -35,8 +36,19 @@ def output_fixed(filename, suffix, keep_description = False):
         f = open(filename, 'r')
     
     for fq in fq_blocks(f):
-        
-        if keep_description:
+
+        if mate_in_description:
+            ## header written by pe_as_se_reads.py: "@id mate [description]"
+            parts = fq.name.split(None, 2)
+            if len(parts) < 2 or parts[1] not in ('1', '2'):
+                sys.stderr.write('trim_read_header.py: no mate number (1 or 2) '\
+                                 'after the read ID in header ' + fq.name + '\n')
+                sys.exit(1)
+            name = parts[0] + suffix + parts[1]
+            if keep_description and len(parts) > 2:
+                name = name + ' ' + parts[2]
+            print name
+        elif keep_description:
             ## append the suffix to the read ID (up to the first white
             ## space) and keep the rest of the header unchanged
             parts = re.split(r'(\s)', fq.name, 1)
@@ -73,14 +85,25 @@ if __name__ == '__main__':
                         help = 'Do not trim the read header: only append '\
                                'the suffix to the read ID (the text before '\
                                'the first white space)')
+    parser.add_argument('-m', '--mate-in-description', action = 'store_true',
+                        dest = 'mate_in_description',
+                        help = 'The first word after the read ID is the mate '\
+                               'number (1 or 2), as written by '\
+                               'pe_as_se_reads.py: append it to the suffix '\
+                               'and remove it from the description. Single '\
+                               'input file only')
     args = parser.parse_args()
+
+    if args.mate_in_description and args.mate2:
+        parser.error('-m/--mate-in-description works on a single input')
 
     suffix = args.suffix
 
     if args.mate2:
         suffix = args.suffix + '1'
     
-    output_fixed(args.mate1, suffix, args.keep_description)
+    output_fixed(args.mate1, suffix, args.keep_description,
+                 args.mate_in_description)
 
     if args.mate2:
         suffix = args.suffix + '2'

@@ -20,7 +20,12 @@ option_list <- list(
               help = ""),
   make_option(c("-l", "--linear.mapper"), action = "store", type = "character",
               default = "hisat2",
-              help = "The linear read aligner applied")
+              help = "The linear read aligner applied"),
+  make_option(c("-p", "--pe_as_se"), action = "store_true", default = FALSE,
+              help = paste("Paired-end samples were processed as single-end reads",
+                           "(PE_AS_SE): count reads, i.e. both mates of the raw",
+                           "pairs and every mate that survived preprocessing,",
+                           "paired or not"))
 )
 
 parser <- OptionParser(usage = "%prog ",
@@ -33,6 +38,7 @@ results.dir <- arguments$results.dir
 read_stats_collect.file <- arguments$read_stats_collect.file
 circrna.reads.stats.file <- arguments$circrna.reads.stats.file
 linear.mapper <- arguments$linear.mapper
+pe_as_se <- arguments$pe_as_se
 
 read_stats_collect <-
   as.data.table(data.frame(line = cbind(scan(file = read_stats_collect.file,
@@ -65,11 +71,31 @@ if(any(read_stats_collect$is.preprocessor)){
                           `Clean reads` = as.integer(sub(pattern = ".*Input Read[^:]*: [0-9]* [^0-9]* ([0-9]*) .*",
                                                          "\\1",
                                                          line)))][, Dropped := `Raw reads`- `Clean reads`]
+  if(pe_as_se){
+    ## Trimmomatic PE log: Input Read Pairs: N Both Surviving: B (..%)
+    ## Forward Only Surviving: F (..%) Reverse Only Surviving: R (..%) ...
+    ## All the surviving reads are used, as single-end reads: 2B + F + R
+    ## reads out of 2N
+    pe_line <- read_stats_collect$is.preprocessor &
+      grepl("Input Read Pairs", read_stats_collect$line)
+    read_stats_collect[pe_line,
+                       `:=`(`Raw reads` = 2L * as.integer(sub(".*Input Read Pairs: ([0-9]+) .*", "\\1", line)),
+                            `Clean reads` = 2L * as.integer(sub(".*Both Surviving: ([0-9]+) .*", "\\1", line)) +
+                              as.integer(sub(".*Forward Only Surviving: ([0-9]+) .*", "\\1", line)) +
+                              as.integer(sub(".*Reverse Only Surviving: ([0-9]+) .*", "\\1", line)))]
+    read_stats_collect[pe_line, Dropped := `Raw reads` - `Clean reads`]
+  }
 }else{
   ## no read preprocessing
   read_stats_collect[grepl("Total Sequences", line),
                      `:=`(is.preprocessor = T,
                           `Raw reads` = sapply(line, function(x)as.integer(strsplit(x, "\t")[[1]][2])))]
+  if(pe_as_se){
+    ## both read files of a paired-end sample are aligned as single-end
+    ## reads: sum the two files (one FastQC line per file)
+    read_stats_collect[grepl("Total Sequences", line),
+                       `Raw reads` := sum(`Raw reads`), by = Sample]
+  }
   read_stats_collect[grepl("Total Sequences", line),
                      `:=`(`Clean reads` = `Raw reads`,
                           Dropped = 0L)]

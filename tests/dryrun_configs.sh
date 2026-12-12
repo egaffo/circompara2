@@ -20,6 +20,11 @@ run () {
     ## forget the build state of earlier runs in the copied test dirs (if any),
     ## so every command of the configuration is listed
     rm -f "$work"/*/.sconsign.dblite
+    ## mixed single-end and paired-end samples (PE_AS_SE checks)
+    { cat "$work/analysis/meta.csv"; echo "../reads/readsA_1.fastq.gz,sample_S,"; } \
+        > "$work/analysis/meta_mixed.csv"
+    ## pre-computed alignments for the LINMAPS configurations
+    touch "$work/reads/a.bam" "$work/reads/a.bam.bai" "$work/reads/b.bam" "$work/reads/b.bam.bai"
     ( cd "$work/$ds" && \
       CIRCOMPARA_HOME="$repo" scons -n -f "$repo/src/sconstructs/main.py" "$@" \
       > "$outdir/$label.log" 2>&1 )
@@ -54,6 +59,23 @@ run pe_RF_unstrcircs analysis   0 "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "UNS
 run lin_dcc         analysis    0 "LIN_COUNTER=dcc"
 run lin_typo        analysis    1 "LIN_COUNTER=bedtools"
 run bypass_lin_linmap analysis  0 "BYPASS=linear,linmap"
+## paired-end reads processed as single-end reads (phase 03)
+run pas             analysis    0 "PE_AS_SE=True"
+run pas_RF          analysis    0 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "STRINGTIE_PARAMS=--rf"
+run pas_FR          analysis    0 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--seed 1 --rna-strandness=FR"
+run pas_trim        analysis    0 "PE_AS_SE=True" "PREPROCESSOR=trimmomatic"
+run pas_trim_RF     analysis    0 "PE_AS_SE=True" "PREPROCESSOR=trimmomatic" "HISAT2_EXTRA_PARAMS=--rna-strandness RF"
+run pas_nofixheader analysis    0 "PE_AS_SE=True" "FIX_READ_HEADER=False"
+run pas_se          analysis_se 0 "PE_AS_SE=True"
+run pas_mixed       analysis    0 "PE_AS_SE=True" "META=meta_mixed.csv"
+run pas_bp_circular analysis    0 "PE_AS_SE=True" "BYPASS=circular"
+run pas_bp_linear   analysis    0 "PE_AS_SE=True" "BYPASS=linear"
+run pas_bp_linmap   analysis    0 "PE_AS_SE=True" "BYPASS=linear,linmap" "PREPROCESSOR=trimmomatic"
+run pas_linmaps     analysis    0 "PE_AS_SE=True" "BYPASS=linmap" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
+run pas_bad_value   analysis    1 "PE_AS_SE=yes"
+run pas_R_on_pe     analysis    1 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--rna-strandness R"
+run pas_mixed_RF    analysis    1 "PE_AS_SE=True" "META=meta_mixed.csv" "HISAT2_EXTRA_PARAMS=--rna-strandness RF"
+run pas_linmaps_RF  analysis    1 "PE_AS_SE=True" "BYPASS=linmap" "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
 
 ## strand parameters that must hold
 chk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "ok   $1: $3"; else echo "FAIL $1: $3"; fail=1; fi; }
@@ -100,7 +122,71 @@ for cfg in pe_unstranded se_R pe_RF; do
     chk  $cfg 'ccp_circrna_expression.R -c .* -l .*circrna_analyze/bks_lin_frag_counts.csv.list.txt' 'ccp_bks_linexp.csv made from bks_lin_frag_counts.csv'
 done
 
+## PE_AS_SE (phase 03): mates merged into one single-end stream, aligned and
+## processed as single-end reads; stranded data made sense (strandness F)
+pas='pe_as_se_reads.py'
+chk  pas            "$pas -1 [^ ]*reads/readsA_1.fastq.gz -2 [^ ]*reads/readsA_2.fastq.gz | gzip -c > samples/sample_A/processings/pe_as_se/sample_A.pe_as_se.fq.gz" 'raw mates merged (no preprocessing)'
+nchk pas            "$pas --revcomp-mate"  'unstranded: no reverse complement'
+chk  pas            'hisat2 .* -U [^ ]*sample_A.pe_as_se.fq.gz --un-gz [^ ]*sample_A_unmapped.fastq.gz' 'HISAT2 single-end on the stream'
+nchk pas            'hisat2 .* -1 '        'no paired-end HISAT2'
+nchk pas            'samtools fastq -f 12' 'unaligned reads from --un-gz, not samtools fastq'
+chk  pas            "trim_read_header.py -m -s '.' -f samples/sample_A/processings/hisat2_out/sample_A_unmapped.fastq.gz | gzip" 'mate number -> ID suffix for the circRNA stream'
+nchk pas            'fastq_rev_comp.py'    'no further reverse complement'
+chk  pas            'bwa mem .* [^ ]*sample_A.unmappedSE.fq.gz |'      'BWA on the single-end stream'
+chk  pas            'segemehl.x .* -q [^ ]*sample_A.unmappedSE.fq.gz'  'segemehl on the single-end stream'
+nchk pas            'segemehl.x .* -p '    'segemehl not paired-end'
+chk  pas            'CIRCexplorer2 parse .* -t TopHat-Fusion '          'TopHat2 single-end'
+nchk pas            'circexplorer2_tophat_pe\|tophat_pe'               'no TopHat2 paired-end mode'
+chk  pas            'fastqc [^ ]*sample_A.pe_as_se.fq.gz'                'FastQC on the stream'
+chk  pas            'get_stringtie_rawcounts.R .* -f [^ ]*sample_A.pe_as_se_fastqc/fastqc_data.txt ' 'StringTie raw counts with the stream read length'
+chk  pas            'collect_read_stats.R .* --pe_as_se'  'read statistics count reads'
+chk  pas            "$lin -s 0 -n -t "     'linear counts unstranded'
+chk  pas            '^DCC .* -N '          'DCC unstranded'
+nchk pe_unstranded  "$pas"                 'option off: no stream'
+nchk pe_unstranded  '--pe_as_se'           'option off: read statistics as before'
+chk  pas_RF         "$pas --revcomp-mate 1 -1 " 'RF: mate 1 reverse complemented'
+chk  pas_RF         'hisat2 .* --rna-strandness F .* -U '       'RF: HISAT2 forward-stranded single-end'
+nchk pas_RF         'rna-strandness RF'    'RF: no paired-end strandness left'
+chk  pas_RF         'tophat2 .*--library-type fr-secondstrand' 'RF: TopHat2 sense reads'
+chk  pas_RF         '^DCC .* -ss '         'RF: DCC second-strand'
+nchk pas_RF         '^DCC .* -N '          'RF: DCC stranded'
+chk  pas_RF         'find_circ.py .*--stranded'    'RF: find_circ stranded'
+chk  pas_RF         "$lin -s 1 -t "        'RF: linear counts forward-stranded, stranded IDs'
+chk  pas_RF         'stringtie .* --fr '   'RF: StringTie --rf -> --fr'
+nchk pas_RF         'stringtie .* --rf '   'RF: no StringTie --rf'
+nchk pas_RF         'fastq_rev_comp.py'    'RF: no second reverse complement'
+chk  pas_FR         "$pas --revcomp-mate 2 -1 " 'FR: mate 2 reverse complemented'
+chk  pas_FR         'hisat2 .* --seed 1 --rna-strandness=F .* -U ' 'FR (=): HISAT2 forward-stranded single-end'
+chk  pas_FR         "$lin -s 1 -t "        'FR: linear counts forward-stranded'
+chk  pas_trim       "$pas -1 [^ ]*readsA_1.fq.P.qtrim.gz [^ ]*readsA_1.fq.U.qtrim.gz -2 [^ ]*readsA_2.fq.P.qtrim.gz [^ ]*readsA_2.fq.U.qtrim.gz |" 'Trimmomatic: paired and unpaired survivors'
+chk  pas_trim       'trimmomatic.* PE '    'Trimmomatic PE mode'
+chk  pas_trim_RF    "$pas --revcomp-mate 1 -1 [^ ]*readsA_1.fq.P.qtrim.gz " 'Trimmomatic + RF'
+chk  pas_nofixheader "trim_read_header.py -m -k -s '.' -f " 'FIX_READ_HEADER=False keeps the description'
+chk  pas_mixed      "$pas -1 [^ ]*readsA_1.fastq.gz -2 "  'mixed: paired-end sample merged'
+chk  pas_mixed      'hisat2 .* -U [^ ]*/reads/readsA_1.fastq.gz --un-gz [^ ]*sample_S_unmapped' 'mixed: single-end sample as before'
+nchk pas_mixed      "trim_read_header.py -m [^|]*sample_S"  'mixed: no mate parsing for the single-end sample'
+chk  pas_se         'no effect'            'only single-end samples: warning'
+nchk pas_se         "$pas"                 'only single-end samples: no stream'
+chk  pas_bp_circular 'hisat2 .* -U [^ ]*sample_A.pe_as_se.fq.gz' 'BYPASS=circular: HISAT2 single-end'
+chk  pas_bp_circular 'stringtie '          'BYPASS=circular: StringTie runs'
+nchk pas_bp_circular 'trim_read_header.py' 'BYPASS=circular: no circRNA stream'
+chk  pas_bp_linear  "trim_read_header.py -m -s '.' -f [^ ]*sample_A_unmapped.fastq.gz" 'BYPASS=linear: circRNAs on unaligned reads'
+nchk pas_bp_linear  '^stringtie '          'BYPASS=linear: no StringTie'
+chk  pas_bp_linmap  "trim_read_header.py -m -s '.' -f [^ ]*sample_A.pe_as_se.fq.gz" 'BYPASS=linear,linmap: circRNAs on all the trimmed reads'
+nchk pas_bp_linmap  'hisat2 '              'BYPASS=linear,linmap: no HISAT2'
+chk  pas_linmaps    "trim_read_header.py -m -s '.' -f [^ ]*sample_A.pe_as_se.fq.gz" 'LINMAPS unstranded: circRNAs on the stream'
+chk  pas_linmaps    "$lin -s 0 -n -t "     'LINMAPS unstranded: linear counts on the given BAMs'
+chk  pas_bad_value  'PE_AS_SE must be True or False' 'invalid value rejected'
+chk  pas_R_on_pe    'needs the paired-end library type' 'single-end strandness with PE samples rejected'
+chk  pas_mixed_RF   'mixed'                'stranded mixed SE/PE rejected'
+chk  pas_linmaps_RF 'pre-computed alignments' 'stranded LINMAPS rejected'
 chk  bypass_lin_linmap "trim_read_header.py -s '.' -f [^ ]*reads/readsA_1.fastq.gz -r [^ ]*reads/readsA_2.fastq.gz" 'BYPASS=linear,linmap without LINMAPS: circRNAs on the input reads'
+## the option does not change single-end samples
+if diff <(grep -v 'no effect' "$outdir/pas_se.txt") "$outdir/se_unstranded.txt" > /dev/null; then
+    echo "ok   pas_se: commands identical to se_unstranded"
+else
+    echo "FAIL pas_se: commands differ from se_unstranded"; fail=1
+fi
 
 echo "outputs in $outdir"
 exit $fail

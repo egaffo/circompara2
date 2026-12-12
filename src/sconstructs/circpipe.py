@@ -156,6 +156,50 @@ elif env['PREPROCESSOR'] == '':
 else:
     clean_reads.append(preprocess['READS'][0][1])
 
+## PAIRED-END READS PROCESSED AS SINGLE-END (PE_AS_SE, paired-end samples only)
+## Every read that survived preprocessing is used, whether or not its mate
+## did: mate 1 and mate 2 files (with Trimmomatic: paired + unpaired
+## survivors) are merged into one single-end FASTQ. Read names keep the
+## mate number in the description (see pe_as_se_reads.py), and for stranded
+## libraries the antisense mate is reverse complemented (all reads sense).
+pe_as_se = env.get('PE_AS_SE', False) and len(clean_reads) > 1
+if pe_as_se:
+    if env['PREPROCESSOR'] == 'trimmomatic' and len(preprocess['READS'][0]) > 4:
+        ## Trimmomatic PE outputs: [P1, U1, P2, U2, log]
+        mate_files = [preprocess['READS'][0][0:2], preprocess['READS'][0][2:4]]
+    else:
+        mate_files = [[clean_reads[0]], [clean_reads[1]]]
+    revcomp_mate = {'RF': ' --revcomp-mate 1',
+                    'FR': ' --revcomp-mate 2'}.get(env.get('INPUT_LIB_STRANDNESS', ''), '')
+    n1 = len(mate_files[0])
+    pe_as_se_cmd = 'set -o pipefail; pe_as_se_reads.py' + revcomp_mate + \
+                   ' -1 ' + ' '.join(['${SOURCES[%d]}' % i for i in range(n1)]) + \
+                   ' -2 ' + ' '.join(['${SOURCES[%d]}' % (n1 + i) for i in \
+                                      range(len(mate_files[1]))]) + \
+                   ' | gzip -c > $TARGET'
+    pe_as_se_dir = os.path.join(build_dir, 'pe_as_se')
+    pe_as_se_reads = env.Command(os.path.join(pe_as_se_dir,
+                                              env['SAMPLE'] + '.pe_as_se.fq.gz'),
+                                 Flatten(mate_files),
+                                 pe_as_se_cmd)
+    results.append(pe_as_se_reads)
+    clean_reads = [pe_as_se_reads[0]]
+
+    if('fastqc' in env['READSTAT_METHODS'].split(',')):
+        ## statistics of the reads actually aligned; the StringTie raw
+        ## counts use their average length
+        env_read_statistics = env.Clone()
+        env_read_statistics['READSET'] = pe_as_se_reads[0].abspath
+        pe_as_se_stats = SConscript(os.path.join(pe_as_se_dir, read_statistics),
+                                    src_dir = SRC_DIR, variant_dir = pe_as_se_dir,
+                                    duplicate = 0,
+                                    exports = 'env_read_statistics')
+        results.append(pe_as_se_stats)
+        fastqc_data = [pe_as_se_stats[1][4]]
+
+## paired-end alignments (two read files to align)
+paired_alignment = len(clean_reads) > 1
+
 mappings = {'BAM': None,
             'BAM_INDEX': None}
 
@@ -243,7 +287,7 @@ if not 'linmap' in env['BYPASS']:
     # samtools fastq:
     # -s FILE   write singleton reads to FILE [assume single-end]
     # -n        don't append /1 and /2 to the read name
-    if len(env['READS']) > 1:
+    if paired_alignment:
         paired_end_read_files = ['unmapped_1.fastq.gz', 'unmapped_2.fastq.gz']
         unmapped_reads_target.extend(paired_end_read_files)
         unmapped_reads_cmd = unmapped_reads_cmd +\
@@ -259,12 +303,17 @@ if not 'linmap' in env['BYPASS']:
                                       mappings['BAM_INDEX']], 
                                      unmapped_reads_cmd)
     else:
+        ## single-end alignments (also PE_AS_SE): HISAT2 --un-gz output
         unmapped_reads = mappings['UNMAPPED_READS']
     
     results.append(unmapped_reads)
 
 else:
-    if len(env['READS']) > 1:
+    if pe_as_se:
+        ## no linear-alignment filter: the circRNA methods get all the
+        ## (preprocessed) reads of both mates as single-end reads
+        unmapped_reads = clean_reads
+    elif len(env['READS']) > 1:
         unmapped_reads = ['mockfile.fq.gz'] + env['READS']
     else:
         unmapped_reads = env['READS']
@@ -273,11 +322,12 @@ if not 'circular' in env['BYPASS']:
     # run circRNA detection pipeline 
     env_sample_circrna_methods = env.Clone()
 
-    if len(env['READS']) > 1:
+    if len(env['READS']) > 1 and not pe_as_se:
         env_sample_circrna_methods.Replace(READS = [File(f).abspath for f in unmapped_reads[1:3]])
     else:
         ## unmapped_reads is a single node (HISAT2 --un-gz output) or,
-        ## when BYPASS=linmap, the list with the input read file
+        ## when BYPASS=linmap, the list with the input read file (or the
+        ## PE_AS_SE single-end reads)
         env_sample_circrna_methods.Replace(READS = [File(f).abspath for f in Flatten([unmapped_reads])])
 
     ## set strandness parameter for circRNA detection methods.

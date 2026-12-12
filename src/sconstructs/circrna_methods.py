@@ -115,8 +115,16 @@ else:
 
 ## By default align in single-end mode. Remove from SE mode the aligners specified as PE
 env['CIRC_MAPPING']['PE'] = set(env['CIRC_MAPPING']['PE'])
-env['CIRC_MAPPING']['SE'] = all_aligners
+env['CIRC_MAPPING']['SE'] = set(all_aligners)
 env['CIRC_MAPPING']['SE'] -= env['CIRC_MAPPING']['PE']
+
+## PE_AS_SE sample: one read file whose read IDs are unique only with the
+## mate number taken from the description (pe_as_se_reads.py): every aligner
+## must get the single-end stream built below
+env.SetDefault(PE_AS_SE = False)
+if env['PE_AS_SE']:
+    env['CIRC_MAPPING']['PE'] = set()
+    env['CIRC_MAPPING']['SE'] = set(all_aligners)
 
 if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
    'findcirc' in env['CIRCRNA_METHODS']:
@@ -237,7 +245,16 @@ if len(env['CIRC_MAPPING']['SE']) > 0:
     ## we can concatenate gzipped files, no need to decompress
     cat_cmd = 'cat ${SOURCES} '
     
-    if env['FIX_READ_HEADER'] or len(env['READS_SE']) > 1:
+    if env['PE_AS_SE']:
+        ## "@id mate [description]" -> "@id\mate", as for the mates of
+        ## paired-end samples below; the description is kept only with
+        ## FIX_READ_HEADER=False. The reads are already sense (main.py,
+        ## circpipe.py), so no reverse complement here.
+        keep_header = '' if env['FIX_READ_HEADER'] else '-k '
+        cat_cmd = 'set -o pipefail; trim_read_header.py -m ' + keep_header +\
+                  """-s '\\' -f ${SOURCES[0]} | gzip -c """
+
+    elif env['FIX_READ_HEADER'] or len(env['READS_SE']) > 1:
         ## trim FASTQ header to the first white space, so
         ## that only the read ids are kept in FASTQ headers.
         ## This prevents errors in downstream read processing.

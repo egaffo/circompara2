@@ -269,6 +269,23 @@ vars.Add('FIX_READ_HEADER',
 vars.Add('UNSTRANDED_CIRCS', 
          'Force unstranded circRNAs even if stranded library was used', 
          'False')
+vars.Add('PE_AS_SE',
+         'Set True to process paired-end samples as single-end reads, e.g. for '\
+         'degraded/fragmented RNA where trimming often discards one mate. Each mate '\
+         'is kept or discarded independently: with PREPROCESSOR=trimmomatic both the '\
+         'paired and the unpaired survivors are used, otherwise the two read files as '\
+         'given. The reads of both mates are merged into one single-end FASTQ (mate '\
+         'number kept, so fragment-level counts still merge the two mates of a '\
+         'fragment), aligned with HISAT2 as single-end reads and given to every circRNA '\
+         'method as single-end reads (CIRC_MAPPING is ignored for these samples). '\
+         'Stranded libraries: set the paired-end type (--rna-strandness RF or FR in '\
+         'HISAT2_EXTRA_PARAMS); the antisense mate is reverse complemented, so all '\
+         'reads become sense (forward-stranded single-end, --rna-strandness F) and '\
+         'the strand options of HISAT2, TopHat2, DCC, find_circ, StringTie (--rf -> '\
+         '--fr) and of the linear backsplice counts are set accordingly. Not '\
+         'supported: stranded data with LINMAPS or with a mix of single-end and '\
+         'paired-end samples. No effect on single-end samples',
+         'False')
 
 ## performance options
 vars.Add('SAM_SORT_MM', 
@@ -360,6 +377,14 @@ if env['UNSTRANDED_CIRCS'].lower() == 'true':
     env.Replace(UNSTRANDED_CIRCS = True)
 else:
     env.Replace(UNSTRANDED_CIRCS = False)
+
+if str(env['PE_AS_SE']).lower() == 'true':
+    env.Replace(PE_AS_SE = True)
+elif str(env['PE_AS_SE']).lower() == 'false':
+    env.Replace(PE_AS_SE = False)
+else:
+    print('Error: PE_AS_SE must be True or False, not "' + str(env['PE_AS_SE']) + '"')
+    Exit(1)
 
 ## linear fragments on the backsplice ends: one method left
 if env['LIN_COUNTER'].lower() == 'dcc':
@@ -511,6 +536,61 @@ with open(env['META']) as csvfile:
 #          "expression analysis will not be performed."
 #    env.Replace(DIFF_EXP = False)
 
+## PAIRED-END SAMPLES PROCESSED AS SINGLE-END READS (PE_AS_SE)
+## INPUT_LIB_STRANDNESS is the strandness of the input reads; LIB_STRANDNESS
+## is the strandness of the reads as they are aligned, used by every
+## strand-aware step. With PE_AS_SE and a stranded paired-end library, the
+## antisense mate is reverse complemented before the alignment, so the aligned
+## reads are all sense: a forward-stranded single-end library ('F').
+env['INPUT_LIB_STRANDNESS'] = env['LIB_STRANDNESS']
+if env['PE_AS_SE']:
+    pe_samples = sorted([s for s in samples.keys() if len(samples[s]) > 1])
+    se_samples = sorted([s for s in samples.keys() if len(samples[s]) == 1])
+    many_files = sorted([s for s in samples.keys() if len(samples[s]) > 2])
+    if many_files:
+        print('Error: PE_AS_SE needs one (single-end) or two (paired-end) read '\
+              'files per sample; more files for sample(s): ' + ', '.join(many_files))
+        Exit(1)
+    if not pe_samples:
+        print('Warning: PE_AS_SE has no effect: there are no paired-end samples')
+        env.Replace(PE_AS_SE = False)
+    elif env['LIB_STRANDNESS']:
+        if env['LIB_STRANDNESS'] not in ('FR', 'RF'):
+            print('Error: PE_AS_SE with a stranded library needs the paired-end '\
+                  'library type in HISAT2_EXTRA_PARAMS (--rna-strandness RF or FR), '\
+                  'not "' + env['LIB_STRANDNESS'] + '": the reads are converted to '\
+                  'sense single-end reads by CirComPara2')
+            Exit(1)
+        if se_samples:
+            print('Error: PE_AS_SE with a stranded library is not supported when '\
+                  'single-end and paired-end samples are mixed (one --rna-strandness '\
+                  'value cannot describe both). Single-end samples: ' + \
+                  ', '.join(se_samples))
+            Exit(1)
+        if any([v for v in env['LINMAPS'].values()]):
+            print('Error: PE_AS_SE with a stranded library cannot use pre-computed '\
+                  'alignments (LINMAPS): they keep the original paired-end read '\
+                  'orientation, while PE_AS_SE makes all reads sense')
+            Exit(1)
+        env['LIB_STRANDNESS'] = 'F'
+        env['HISAT2_EXTRA_PARAMS'] = re.sub(r'--rna-strandness([\s=]+)(FR|RF)\b',
+                                            r'--rna-strandness\1F',
+                                            env['HISAT2_EXTRA_PARAMS'])
+        print('PE_AS_SE: ' + env['INPUT_LIB_STRANDNESS'] + ' paired-end reads '\
+              'are converted to sense single-end reads: HISAT2_EXTRA_PARAMS = "' + \
+              env['HISAT2_EXTRA_PARAMS'] + '"')
+        ## StringTie: the user's first-strand option describes the original
+        ## library; the aligned reads are now second-strand (sense)
+        stringtie_params = env['STRINGTIE_PARAMS']
+        if isinstance(stringtie_params, basestring):
+            if '--rf' in stringtie_params.split():
+                env['STRINGTIE_PARAMS'] = ' '.join(['--fr' if p == '--rf' else p \
+                                                    for p in stringtie_params.split()])
+                print('PE_AS_SE: StringTie --rf replaced by --fr (sense reads)')
+        elif '--rf' in stringtie_params:
+            env['STRINGTIE_PARAMS'] = ['--fr' if p == '--rf' else p for p in stringtie_params]
+            print('PE_AS_SE: StringTie --rf replaced by --fr (sense reads)')
+
 ## PREPARE GENOME AND ANNOTATION FOR TRANSLOCATED SAMPLES
 #TODO in F-CirComPara
 
@@ -545,7 +625,9 @@ for sample in sorted(samples.keys()):
         ## no pre-computed alignments for this sample (the cloned value is
         ## the dict of all the samples)
         env_circpipe['LINMAPS'] = None
-    if len(env_circpipe['READS']) > 1:
+    ## per-sample flag: PE_AS_SE applies to paired-end samples only
+    env_circpipe['PE_AS_SE'] = env['PE_AS_SE'] and len(env_circpipe['READS']) > 1
+    if len(env_circpipe['READS']) > 1 and not env_circpipe['PE_AS_SE']:
         env_circpipe.Replace(CIRCRNA_METHODS = [re.sub(r'\bcircexplorer2_tophat\b', 
                                                         'circexplorer2_tophat_pe', m) for \
                                                         m in env_circpipe['CIRCRNA_METHODS']])

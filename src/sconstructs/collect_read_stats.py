@@ -132,6 +132,11 @@ read_stats_cmd = 'collect_read_stats.R '\
 if not 'linear' in env['BYPASS']:
         read_stats_cmd = read_stats_cmd + '-l "hisat2" '
 
+if env.get('PE_AS_SE', False):
+        ## paired-end samples were aligned as single-end reads: count reads,
+        ## including the mates that survived preprocessing without their mate
+        read_stats_cmd = read_stats_cmd + '--pe_as_se '
+
 if not 'circular' in env['BYPASS']:
         read_stats_sources.append(collect_circrna_maps_counts)
         read_stats_sources.append(collect_circrna_maps_counts_sources)
