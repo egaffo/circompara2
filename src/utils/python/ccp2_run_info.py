@@ -161,9 +161,10 @@ def random_seeds(resolved):
         'cufflinks (TOGGLE_TRANSCRIPTOME_RECONSTRUCTION)': '0 (fixed in cufflinks.py)',
         'notes': 'BWA, segemehl, TopHat2, StringTie, CIRI2, DCC, '
                  'CIRCexplorer2, circRNA_finder, Trimmomatic: no seed option '
-                 'used by CirComPara2. Multithreaded HISAT2 writes reads in a '
-                 'varying order, so intermediate files can differ in row order '
-                 'between identical runs (see README, Reproducibility).'}
+                 'used by CirComPara2. HISAT2 --reorder and BWA-MEM -K make '
+                 'their output independent of thread order; CIRI2 results '
+                 'depend on CPUS (-T) and segemehl/CIRI2 row order on threads '
+                 '(see README, Reproducibility).'}
 
 
 ## CHECKSUMS

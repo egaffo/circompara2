@@ -473,10 +473,13 @@ Random seeds: HISAT2 (`--seed 123`), STAR (`--runRNGseed 123`) and Bowtie2
 (`--seed 123`) get fixed seeds by default (in `HISAT2_EXTRA_PARAMS`,
 `STAR_PARAMS`, `BOWTIE2_PARAMS`: keep them if you change these parameters);
 the index builders use seed 1. The other tools have no random component
-controlled by CirComPara2. Multithreaded HISAT2 writes reads in a varying
-order, so intermediate files (and, rarely, a read count) can differ between
-two otherwise identical runs; the circRNA and gene expression tables were
-identical in repeated runs of the test data.
+controlled by CirComPara2. HISAT2 runs with `--reorder` and BWA-MEM with a
+fixed batch size (`-K`), so their output does not depend on the thread
+order or on `CPUS`. CIRI2 still depends on `CPUS` (its `-T` threads split the
+input by size and reads at the borders can be lost or counted twice), and
+segemehl and CIRI2 write some outputs in a thread-dependent row order.
+Repeated runs of the test data, and native vs Docker runs, gave identical
+files after sorting, except the order of read IDs within CIRI2 rows.
 
 ## Run from the Docker image
 
