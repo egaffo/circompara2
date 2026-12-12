@@ -3,18 +3,26 @@
 Started 2026-12-10 (Thursday handoff, `fair-robustness`), continued on the
 branch `weekend-2026-12` (2026-12-12). Evidence tags: **[Verified]** =
 reproduced/tested, **[Likely]** = strong inference from code/docs,
-**[Uncertain]** = needs a check. Detailed log with commands and numbers:
-`PROGRESS.md` of the weekend run.
+**[Uncertain]** = needs a check. Outcome, before/after numbers on the test
+data and the decisions to review: `docs/WEEKEND_REPORT_2026-12.md`. The
+detailed log with commands (`PROGRESS.md` of the weekend run) is not in the
+repository.
 
 ## 1. Summary
 
+Status on 2026-12-12 (branch head, phase 06 checks: all tests pass; PE, SE,
+stranded RF/R and PE_AS_SE test runs exit 0 natively and in the Docker image
+with identical tables).
+
 | Area | Done on `weekend-2026-12` | Still open |
 |---|---|---|
-| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO` | `install_R_libs.R` may still use packages of the user's personal library on a native install (the Docker build, with no such library, shows the installer itself is complete) |
-| Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved | D4 (licence), CIRCexplorer2+segemehl strand matching (uncommitted, see 3) |
+| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO`, hard R dependencies only | native installs can still pick up packages of a personal R library (the Docker build, without one, shows the installer itself is complete) |
+| Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv | D4 (licence); CIRCexplorer2+segemehl strand matching (uncommitted); `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
-| Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | publish the image (`docs/FAIR_CHECKLIST.md`) |
-| FAIR | - | CITATION.cff, codemeta, full GPL text, DOI, release (section 6) |
+| PE as SE | `PE_AS_SE` option (section 4b) | items in section 4b |
+| Reproducibility | `run_info/` per run (parameters, versions, checksums, log, rebuilt targets); HISAT2 `--reorder`, BWA `-K`: identical outputs between runs and natively vs Docker | CIRI2 depends on `CPUS` (`-T`); Ubuntu/Bioconductor packages in the image float within their release |
+| Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | publish the image (`docs/FAIR_CHECKLIST.md`); CI workflows never run on GitHub |
+| FAIR | `VERSION`, `CHANGELOG.md`, `CITATION.cff`, `codemeta.json`, CI workflows, README (outputs, reproducibility, tests, citation) | DOI, bio.tools, ORCIDs, full GPL text, release tag (section 6) |
 
 ## 2. Bugs fixed
 
@@ -46,8 +54,9 @@ existing links, pip targets `Precious`. **[Verified]**
 | D5 | DCC `LIN_COUNTER=dcc` strand flags | **Moot**: `LIN_COUNTER=dcc` deprecated (section 4). |
 | D6 | Duplicated mate IDs with `FIX_READ_HEADER=False` | **Fixed** (718aa5c). No effect on the test data. |
 | D7 | samtools 0.1.20 PATH swap for circRNA_finder | **Removed** (7cb4a54): identical outputs. |
-| - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Uncommitted** in the working tree (phase 01 interrupted): needs a test and a before/after run. **[Uncertain]** |
-| - | `BYPASS=linmap` without `LINMAPS` crashes in `circpipe.py` (`None.abspath`) | **Open**: should stop with a clear message. **[Verified]** |
+| - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Uncommitted** in the working tree (phase 01 interrupted). Evaluated 2026-12-12 [Verified]: on unstranded test data CIRCexplorer2-segemehl keeps 44-68% more backsplice reads (PE read assignments 289 -> 415, SE 281 -> 454); final tables unchanged (the reads are also found by other methods); stranded runs unchanged. Needs a unit test for `get_ce2_segemehl_bks_reads.R`, then commit. |
+| - | `BYPASS=linear,linmap` without `LINMAPS` crashed (`defaultdict` has no `abspath`) | **Fixed** (9e7485e). |
+| - | `BYPASS=linmap` (linear part not bypassed) without `LINMAPS` | **Open** [Verified 2026-12-12, dry run]: `TypeError: list indices must be integers, not str` in `linear_quantexp.py:114` (StringTie raw counts of a sample without alignments). Should stop with a clear message. |
 
 ## 4. Linear counts on the backsplice ends (circular-to-linear ratio)
 
@@ -146,19 +155,19 @@ Mapped to Sandve et al. 2013 (*Ten simple rules for reproducible
 computational research*, PLoS Comput Biol, PMC3812051) and FAIRsoft
 indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 
-| Indicator | Status | Action |
+| Indicator | Status (2026-12-12) | Action left |
 |---|---|---|
-| F1 identifier, versioned releases | tags exist, no DOI | Connect GitHub to Zenodo; release `v0.2.0` from this branch |
-| F2 structured metadata | missing | add CITATION.cff, codemeta.json with ORCIDs (phase 04) |
-| F3 registries | **[Uncertain]** bio.tools entry not checked (host blocked) | register/update bio.tools, link OpenEBench |
-| A1 downloadable, working | README points to images built from unpublished recipe | publish image (GHCR/Docker Hub) built by CI from `Dockerfile`; consider a bioconda recipe after the Py3 port |
-| A2/R4 version control, history | git; CHANGELOG.md started | tag releases |
-| A3 no restrictions / R2 licence | LICENSE has only the GPL header; 2 scripts with a restrictive note | add full GPL-3.0 text; D4 |
-| I1 standard formats | GTF/BED/CSV; `.csv` files that are tab-separated | document output formats in README/wiki; fix extensions |
-| I3 dependencies machine-readable | installer pins (tool versions, ccp2tools commit) | codemeta requirements; keep in sync per release |
-| Test data / R | test dataset; `tests/` (dry-run + regression tests) | CI workflow (phase 04) |
-| Sandve 1, 3 (provenance, exact versions) | parameters in `vars.py` only | write a run manifest (vars, tool versions `--version`, git commit, image digest) into each output dir |
-| Sandve 6 (random seeds) | seeds set for HISAT2/STAR/bowtie2 | document; check StringTie/segemehl |
+| F1 identifier, versioned releases | tags up to `v0.1.2.1`; `VERSION` = 0.2.0; no DOI | tag `v0.2.0`, connect GitHub to Zenodo (`docs/FAIR_CHECKLIST.md`) |
+| F2 structured metadata | `CITATION.cff`, `codemeta.json` (2e3db8a) | ORCIDs, release date, DOI |
+| F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
+| A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
+| A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0 | date the release |
+| A3/R2 licence | LICENSE has only the GPL header; 2 scripts with a restrictive note (D4) | full GPL-3.0 text; decide D4 |
+| I1 standard formats | GTF/BED/TSV; README documents that the `.csv` tables are tab-separated | optional: rename extensions in a major release |
+| I3 dependencies machine-readable | installer pins (tool versions, checksums, pip constraints, ccp2tools commit), `codemeta.json` requirements, `run_info/<run>/tool_versions.tsv` | keep in sync per release |
+| Test data / R3 | `tests/` (dry-run of ~40 configurations, helper tests), test dataset, `tests.yml` and `docker.yml` workflows | run the workflows on GitHub once pushed |
+| Sandve 1, 2, 3 (provenance, manual steps, exact versions) | `run_info/<run>/` (8d6282d): command, parameters given/resolved, tool/package versions, checksums, log, rebuilt targets | - |
+| Sandve 6 (random seeds) | seeds of HISAT2/STAR/bowtie2 recorded in `parameters.json`; HISAT2 `--reorder` and BWA `-K` remove the thread-order effects | CIRI2 `-T` (section 5) |
 
 ## 7. Python 3 migration (next phase, not started)
 
@@ -169,3 +178,17 @@ Py3); find_circ (Py2 only; find_circ2 or a port); TopHat2 (Py2 only, no
 Py3 version: consider dropping `circexplorer2_tophat`). With all on Py3 a
 single conda env and a bioconda recipe become possible.
 
+## 8. What is left (suggested order)
+
+1. Review and merge `weekend-2026-12` (see `docs/WEEKEND_REPORT_2026-12.md`);
+   push ccp2tools 6b0a3bd and update `CCP2TOOLS_COMMIT` if the hash changes.
+2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
+3. Release: D4 licence decision, full GPL-3.0 text, ORCIDs, tag `v0.2.0`,
+   Zenodo DOI, bio.tools, push the image (`docs/FAIR_CHECKLIST.md`).
+4. CIRCexplorer2-segemehl strand matching: test + commit the uncommitted fix.
+5. `BYPASS=linmap` without `LINMAPS`: clear error message.
+6. Phase-01 step 2 (systematic review for silent failures, missing SCons
+   dependencies, crashes in option combinations) was not done.
+7. CIRI2 `-T` dependence on `CPUS`: decide (`-T 1` or document).
+8. PE_AS_SE open items (section 4b), ccp2tools load time/warnings.
+9. Python 3 migration (section 7).

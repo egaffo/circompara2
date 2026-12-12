@@ -122,6 +122,12 @@ unchanged.
   quoted together as in `circompara2 "-j4 -i"`, which now fails; write
   `circompara2 -j4 -i`). The `circompara2` wrapper also merges SCons' standard
   error into its standard output (and the log).
+- HISAT2 runs with `--reorder` and BWA-MEM with `-K 100000000`: their output
+  no longer depends on the thread order or on `CPUS` (before, the unaligned
+  reads reached the circRNA aligners in a different order in every run and
+  BWA could place multi-mapping reads differently). `-K` is part of the BWA
+  command, so existing BWA results are rebuilt. No change in the final
+  tables of the test data.
 - `CIRCRNA_METHODS`: an empty value selects all methods; unknown method names
   stop the run.
 - The installer stops at the first failing step (pass `-i` for the old
@@ -168,6 +174,15 @@ unchanged.
   graph (`'collections.defaultdict' object has no attribute 'abspath'`): a
   sample without pre-computed alignments got the LINMAPS dict of all the
   samples.
+
+### Known issues
+- CIRI2 results depend on `CPUS` (CIRI2 `-T` splits its input by size; reads
+  at the borders can be lost or counted twice).
+- `BYPASS=linmap` (with the linear analysis) without `LINMAPS` stops with a
+  Python `TypeError` instead of a clear message.
+- CIRCexplorer2 with segemehl matches backsplice reads to circRNAs also by
+  strand in unstranded data, which can drop reads (a fix is proposed but not
+  committed: see `docs/WEEKEND_REPORT_2026-12.md`).
 
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,
