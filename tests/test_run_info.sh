@@ -120,5 +120,16 @@ n=$(ls run_info | wc -l)
 CCP2_RUN_INFO=0 "$wrapper" -n > /dev/null 2>&1
 check "no run_info for -h and CCP2_RUN_INFO=0" "[ $(ls run_info | wc -l) -eq $n ]"
 
+## 6. a user ID without a name (e.g. docker run -u 1234): coreutils' id -un
+## prints the number and fails; invocation.tsv must keep one 'user' line
+mkdir -p stubbin
+realid=$(command -v id)
+printf '#!/bin/sh\nif [ "$1" = -un ]; then %s -u; exit 1; fi\nexec %s "$@"\n' "$realid" "$realid" > stubbin/id
+chmod +x stubbin/id
+PATH=$PWD/stubbin:$PATH "$wrapper" -n > out6.txt 2>&1
+run6=$(readlink -f run_info/latest)
+check "unnamed user: one user line with the numeric ID" "[ \"\$(grep -c '^user	' '$run6/invocation.tsv')\" = 1 ] && grep -qx \"user	\$(id -u)\" '$run6/invocation.tsv'"
+check "invocation.tsv: every line is key<TAB>value" "awk -F'\t' 'NF != 2 {exit 1}' '$run6/invocation.tsv'"
+
 if [ $fail -ne 0 ]; then echo "test_run_info: FAILED"; exit 1; fi
 echo "test_run_info: all checks passed"

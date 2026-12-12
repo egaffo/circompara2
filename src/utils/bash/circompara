@@ -53,7 +53,10 @@ start_s=$(date +%s)
 kv run_id "$run_id"
 kv command "$(printf '%q ' "$0" "$@" | sed 's/ $//')"
 kv working_directory "$PWD"
-kv user "$(id -un 2> /dev/null || id -u)"
+## id -un fails (and, in recent coreutils, prints the number) for a user ID
+## without a name, e.g. docker run -u 1234
+uname_=$(id -un 2> /dev/null) || uname_=$(id -u)
+kv user "$uname_"
 kv host "$(hostname 2> /dev/null || uname -n)"
 kv start_time "$(date -d @$start_s +%Y-%m-%dT%H:%M:%S%z)"
 ## CirComPara2 version: release (VERSION file), git checkout if any, and the
