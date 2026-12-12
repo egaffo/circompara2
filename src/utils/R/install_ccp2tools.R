@@ -37,7 +37,15 @@ deps <- unlist(strsplit(desc[, fields], ","))
 deps <- trimws(sub("\\(.*", "", deps))
 deps <- setdiff(c(deps[nzchar(deps)], "optparse"),
                 c("R", rownames(installed.packages(priority = "base"))))
-missing <- setdiff(deps, installed())
+## all their dependencies too (recursively): a package already in the target
+## library may have been installed while its own dependencies came from the
+## user's library (e.g. bedr without VennDiagram)
+db <- available.packages(repos = BiocManager::repositories())
+all_deps <- unique(c(deps, unlist(tools::package_dependencies(
+    deps, db = db, which = c("Depends", "Imports", "LinkingTo"),
+    recursive = TRUE))))
+all_deps <- setdiff(all_deps, c("R", rownames(installed.packages(priority = "base"))))
+missing <- setdiff(all_deps, installed())
 if (length(missing)) {
     message("Installing ccp2tools dependencies: ", paste(missing, collapse = ", "))
     BiocManager::install(missing, lib = lib, update = FALSE, ask = FALSE,
@@ -47,7 +55,7 @@ if (length(missing)) {
 install.packages(src, repos = NULL, type = "source", lib = lib)
 
 ## fail if the package or a dependency is not usable
-still_missing <- setdiff(c(deps, "ccp2tools"), installed())
+still_missing <- setdiff(c(all_deps, "ccp2tools"), installed())
 if (length(still_missing)) {
     message("ERROR: could not install R package(s): ",
             paste(still_missing, collapse = ", "))
