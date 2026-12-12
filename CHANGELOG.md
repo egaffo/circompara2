@@ -6,6 +6,67 @@ All notable changes to CirComPara2 are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - not yet released
+
+Prepared in the 2026-12 maintenance (branch `weekend-2026-12`; the tag
+`v0.2.0` is to be created by the maintainer). Changes since 0.1.2.1 / `dev`
+7d4c131. **Results change** for: intron/host-gene annotation labels,
+`reliable_circexp.csv` cells of circRNAs reliable in another sample (D1),
+strand-specific libraries (strand options of the circRNA methods), and the
+linear counts on the backsplice ends (new definition, see below). With the
+default unstranded settings the circRNA read counts of the test data are
+unchanged.
+
+### Added
+- **Run provenance**: every run writes `run_info/<date>_<time>_<pid>/` in the
+  project directory with the command line, start/end time, exit status,
+  user, host, working directory, CirComPara2 version (`VERSION`,
+  `git describe --dirty`, `BUILD_INFO`, Docker image tag/VCS reference),
+  the full timestamped log (`circompara.log`), copies of `vars.py` and the
+  META file, all parameters as given and as resolved (`parameters.json`),
+  random seeds, checksums of reference/annotation/index files
+  (`checksums.tsv`), versions of all tools and of the Python and R packages,
+  and the state of every output file (rebuilt or up to date).
+  `run_info/targets_provenance.tsv` records the run that last built each
+  file; a warning lists the parameters (and tool versions) that changed since
+  the last build. `src/utils/python/ccp2_run_info.py` regenerates a `vars.py`
+  from a `parameters.json` and compares two of them;
+  `src/utils/bash/ccp2_versions` prints the tool versions. New option
+  `CHECKSUM_READS` (md5 of the read files). See README, "Reproducibility".
+- `VERSION` file; the installer writes `BUILD_INFO` (version, git commit,
+  install date).
+- `CITATION.cff`, `codemeta.json`, `docs/FAIR_CHECKLIST.md`,
+  `docs/IMPROVEMENT_PLAN.md`; README sections on output formats,
+  reproducibility, tests, citation and license; GitHub Actions workflow
+  (`.github/workflows/tests.yml`).
+- Tests (`tests/`): SCons dry-run of 38 configurations with assertions on
+  strand options, linear counting and PE_AS_SE (`dryrun_configs.sh`),
+  intron/gene-span/genePred/read-header/read-statistics/filtering helpers,
+  linear backsplice counts on a constructed BAM, run provenance
+  (`test_run_info.sh`).
+- **`PE_AS_SE` option: process paired-end samples as single-end reads**
+  (default `False`), for degraded/fragmented RNA where trimming often
+  discards one mate. Each mate is kept or discarded independently (with
+  Trimmomatic, paired and unpaired survivors are used), the reads of both
+  mates are merged into one single-end FASTQ per sample (new
+  `src/utils/python/pe_as_se_reads.py`; mates keep the same read name in the
+  alignments, and the mate number is carried into the circRNA input as the
+  `\1`/`\2` ID suffix, so fragment-level counts still merge the two mates),
+  aligned with HISAT2 as single-end reads (`--no-softclip`, unless `--sp` is
+  given, so that reads crossing a backsplice by a few bases still reach the
+  circRNA methods, as their discordant pairs do in paired-end mode) and given
+  to every circRNA method as single-end reads. Stranded `RF`/`FR` libraries are converted to sense
+  reads (`--rna-strandness F` and matching TopHat2, DCC, find_circ,
+  StringTie and linear-count strand options). Read statistics count reads
+  (`collect_read_stats.R --pe_as_se`). Stranded data with `LINMAPS`, or with
+  a mix of single-end and paired-end samples, is rejected. See the README.
+  Test helpers: `tests/test_pe_as_se_reads.sh`,
+  `tests/test_collect_read_stats.sh`, `tests/make_degraded_reads.py` (builds
+  a degraded copy of the test reads deterministically), dry-run assertions.
+- `trim_read_header.py -m`: take the mate number from the read description.
+- Tests: `tests/test_bks_linear_counts.sh` (linear counts on a BAM built
+  with known counts), dry-run assertions for the linear counting commands.
+
 ### Changed
 - **Linear counts on the backsplice ends (`ccp_bks_linexp.csv`, used for
   the circular-to-linear ratio) have a new definition.** For each circRNA and
@@ -33,6 +94,17 @@ All notable changes to CirComPara2 are documented here. The format follows
   `ccp2tools::combine_ccp2_runs()` reuses when combining projects.
 - `LIN_COUNTER=dcc` is deprecated: a warning is printed and the ccp method is
   used. Unknown `LIN_COUNTER` values are rejected.
+- The `circompara2`, `make_indexes` and `make_circrna_html` wrappers pass all
+  their arguments to SCons (before, only the first one: options had to be
+  quoted together as in `circompara2 "-j4 -i"`, which now fails; write
+  `circompara2 -j4 -i`). The `circompara2` wrapper also merges SCons' standard
+  error into its standard output (and the log).
+- `CIRCRNA_METHODS`: an empty value selects all methods; unknown method names
+  stop the run.
+- The installer stops at the first failing step (pass `-i` for the old
+  behaviour) and installs pinned versions: find_circ commit 8655dca,
+  pybedtools 0.8.2, segemehl 0.3.4 from the Galaxy depot (checksum checked),
+  FastQC over https, the ccp2tools R package at a pinned commit.
 
 ### Fixed
 - Read filtering/annotation fixes of the 2026-12 maintenance (see
@@ -42,6 +114,16 @@ All notable changes to CirComPara2 are documented here. The format follows
   without `gene` records and with GENCODE attributes, genePred gene IDs,
   distinct mate IDs with `FIX_READ_HEADER=False`, `set -o pipefail` in
   command pipes, installer fail-fast and download fixes.
+- Strand handling in detail: FR paired-end data got TopHat2
+  `fr-firststrand` and unstranded DCC; single-end reverse-stranded reads were
+  not reverse complemented before circRNA detection; a user `--library-type`
+  in `TOPHAT_PARAMS` was overwritten; `--rna-strandness=RF` (with `=`) was
+  not recognized.
+- A crashed aligner in a pipe left a truncated file that SCons recorded as
+  up to date (`set -o pipefail`).
+- `BYPASS=linmap` crashes with single-end samples; `trimmomatic.py`
+  KeyError without the `TRIMMOMATIC` variable; `make_circrna_html` wrong
+  `PYTHONPATH`; installer re-runs (existing links, pip targets deleted).
 
 - `BYPASS=linear,linmap` without `LINMAPS` crashed while reading the build
   graph (`'collections.defaultdict' object has no attribute 'abspath'`): a
@@ -54,26 +136,6 @@ All notable changes to CirComPara2 are documented here. The format follows
   and the DCC linear counting (`LinearCount`).
 - samtools 0.1.20 and the PATH swap for circRNA_finder.
 
-### Added
-- **`PE_AS_SE` option: process paired-end samples as single-end reads**
-  (default `False`), for degraded/fragmented RNA where trimming often
-  discards one mate. Each mate is kept or discarded independently (with
-  Trimmomatic, paired and unpaired survivors are used), the reads of both
-  mates are merged into one single-end FASTQ per sample (new
-  `src/utils/python/pe_as_se_reads.py`; mates keep the same read name in the
-  alignments, and the mate number is carried into the circRNA input as the
-  `\1`/`\2` ID suffix, so fragment-level counts still merge the two mates),
-  aligned with HISAT2 as single-end reads (`--no-softclip`, unless `--sp` is
-  given, so that reads crossing a backsplice by a few bases still reach the
-  circRNA methods, as their discordant pairs do in paired-end mode) and given
-  to every circRNA method as single-end reads. Stranded `RF`/`FR` libraries are converted to sense
-  reads (`--rna-strandness F` and matching TopHat2, DCC, find_circ,
-  StringTie and linear-count strand options). Read statistics count reads
-  (`collect_read_stats.R --pe_as_se`). Stranded data with `LINMAPS`, or with
-  a mix of single-end and paired-end samples, is rejected. See the README.
-  Test helpers: `tests/test_pe_as_se_reads.sh`,
-  `tests/test_collect_read_stats.sh`, `tests/make_degraded_reads.py` (builds
-  a degraded copy of the test reads deterministically), dry-run assertions.
-- `trim_read_header.py -m`: take the mate number from the read description.
-- Tests: `tests/test_bks_linear_counts.sh` (linear counts on a BAM built
-  with known counts), dry-run assertions for the linear counting commands.
+## [0.1.2.1] and earlier
+
+See the git history (tags `v0.1`, `v0.1.1`, `v0.1.2`, `v0.1.2.1`).

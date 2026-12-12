@@ -24,11 +24,17 @@ Execute the following commands to download and install (locally) in your system 
 
 ### Required software before installation
 
-You'll need some libraries and software installed in your system before starting the circompara2 installation. In a fresh Ubuntu 20.04 (Focal) you need to install the following packages by running:
+You'll need some libraries and software installed in your system before starting the circompara2 installation. In a fresh Ubuntu 22.04 (Jammy) you need to install the following packages by running:
 
 ```{bash}
-sudo apt install git python2.7 wget unzip pkg-config default-jre r-base-core libcurl4-openssl-dev libxml2-dev libssl-dev curl pigz python-is-python2 python-dev-is-python2
+sudo apt install git python2 python2-dev wget unzip pkg-config build-essential default-jre r-base-core libcurl4-openssl-dev libxml2-dev libssl-dev zlib1g-dev libbz2-dev liblzma-dev curl pigz
 ```
+
+`git` is needed to install the ccp2tools R package; the `-dev` libraries are
+needed to compile its Bioconductor dependencies. The installation was last
+verified (2026-12) on Ubuntu 22.04 with R 4.6 and Python 2.7.18. On Ubuntu
+20.04 (Focal) use `python2.7 python-is-python2 python-dev-is-python2` instead
+of `python2 python2-dev`.
 
 #### Virtual environment
 
@@ -39,6 +45,11 @@ virtualenv -p /usr/bin/python2.7 p2.7venv
 ## activate the virtual environment
 source p2.7venv/bin/activate
 ```
+
+On recent systems the `virtualenv` command may not support Python 2 any
+more: `virtualenv` 16.7 (installed with `pip` for Python 3 or Python 2, e.g.
+`python3 -m pip install --user 'virtualenv<20'`) still creates Python 2.7
+environments.
 
 Now you can proceed with the installation (or lanch circompara2 if you have already installed it).
 
@@ -57,6 +68,12 @@ cd circompara2
 ## make a link to the circompara2 main script into the main directory
 ln -s src/utils/bash/circompara circompara2
 ```
+
+The installer stops at the first failing step and returns a non-zero exit
+status. When it succeeds it writes the `BUILD_INFO` file (version, git commit,
+date), which every run copies into its `run_info` (see
+[Reproducibility](#reproducibility)). The release number is in the `VERSION`
+file; the changes of each release are listed in `CHANGELOG.md`.
 
 ### Test your installation
 
@@ -88,6 +105,11 @@ ln -s /path/to/circompara2/install/dir/circompara2
 ```
 
 ## Alternative installation: the circompara2 Docker image
+
+**Note (2026-12):** the `egaffo/circompara2:v0.1.2.1` image below contains
+CirComPara2 0.1.2.1, without the changes listed in `CHANGELOG.md` for 0.2.0.
+To run the current version in Docker, build the image from the `Dockerfile` of this
+repository.
 
 A [Docker image of CirComPara2](http://hub.docker.com/r/egaffo/circompara2/) is available from DockerHub in case you are struggling with the installation. The Docker image saves you from the installation burden, just pull the image:
 
@@ -138,7 +160,7 @@ In the meta file you can also specify the adapter sequences to preprocess the re
 A required parameter is the reference genome. You can either pass the reference genome from the command line
 
 ``` bash
-./circompara2 "GENOME_FASTA='/home/user/genomes/Homo_sapiens.GRCh38.dna.primary_assembly.fa'"
+./circompara2 GENOME_FASTA=/home/user/genomes/Homo_sapiens.GRCh38.dna.primary_assembly.fa
 ```
 
 or by setting the `GENOME_FASTA` parameter in the `vars.py` file; e.g.:
@@ -321,11 +343,14 @@ cd /path/to/circrna_analysis
 /path/to/circompara2/dir/circompara2 -i
 ```
 
--   *Combine options*: to set multiple options you must sorround them with quotes
+-   *Combine options*: options and parameters are passed to SCons as they are; quote a parameter value only if it contains spaces
 
 ``` bash
-/path/to/circompara2/dir/circompara2 "-j4 -i"
+/path/to/circompara2/dir/circompara2 -j4 -i MIN_READS=3 "HISAT2_EXTRA_PARAMS=--seed 123 --rna-strandness RF"
 ```
+
+Parameters given on the command line override those in `vars.py`; both are
+recorded in `run_info` (see [Reproducibility](#reproducibility)).
 
 ## Output files
 
@@ -334,6 +359,78 @@ cd /path/to/circrna_analysis
 -   The linear expression at the circRNA backsplice ends is saved in the `circular_expression/circrna_analyze/ccp_bks_linexp.csv` file, to compute circular-to-linear ratios. For each circRNA (`circ_id`, BED coordinates as in `reliable_circexp.csv`, with the strand for stranded circRNAs) and sample, `lin.reads` is the number of *fragments* (read pairs count once) that are *linearly spliced* at a backsplice end: a read has an intron that ends on the base just before the circRNA start (`lin_start`) or starts on the base just after the circRNA end (`lin_end`). Unspliced reads (e.g. pre-mRNA), backsplice reads and reads inside the circRNA are not counted. With stranded libraries only fragments from the circRNA strand are counted. The same counts, in the format used by the [ccp2tools](https://github.com/egaffo/ccp2tools) R package to combine projects, are in `circular_expression/circrna_linexp/bks_lin_frag_counts.csv`. Versions before 2026-12 counted every read overlapping the base next to either end, spliced or not: those values are not comparable with the current ones.  
 -   Gene expression values for each gene and sample will be saved in the `linear_expression/linear_quantexp/geneexp/` directory: `gene_expression_FPKM_table.csv` file reports FPKMs and `gene_expression_analysis.html` file reports summary analysis.  
 -   Linear transcript sequences are saved as a multi-FASTA file into the `linear_expression/transcript_sequences` directory.
+-   How the results were produced (command line, log, parameters, tool versions, checksums) is recorded in the `run_info` directory: see [Reproducibility](#reproducibility).
+
+### Output file formats
+
+Several tables have a `.csv` extension but are **TAB-separated**. The names
+are kept for compatibility (e.g. ccp2tools reads them by name); read them with
+a TAB separator, e.g. `data.table::fread(f, sep = "\t")` in R or
+`pandas.read_csv(f, sep="\t")` in Python.
+
+| File | Separator | Content |
+|---|---|---|
+| `circular_expression/circrna_analyze/reliable_circexp.csv` | TAB | read counts of the reliable circRNAs (rows: circRNA IDs `chr:start-end[:strand]`, 0-based start as BED; columns: samples) |
+| `circular_expression/circrna_analyze/counts/bks.counts.union.csv` | TAB | backsplice read counts of all the circRNAs detected by any method (union) |
+| `circular_expression/circrna_analyze/counts/bks.counts.collected_reads.csv` | comma | per-method read counts |
+| `circular_expression/circrna_analyze/ccp_bks_linexp.csv` | comma | linear fragments on the backsplice ends (see above) |
+| `circular_expression/circrna_linexp/bks_lin_frag_counts.csv` | comma | the same, in the ccp2tools format |
+| `circular_expression/circrna_collection/merged_samples_circrnas/*_compared.csv` | comma | circRNAs of each method in each sample |
+| `circular_expression/circrna_collection/circrna_gene_annotation/*.tsv` | TAB | circRNA-to-gene annotation |
+| `linear_expression/linear_quantexp_stringtie/geneexp/*_table.csv` | TAB | gene/transcript FPKM, TPM, read and raw counts (rows: genes/transcripts; columns: samples) |
+| `read_statistics/read_stats_collect/processing_and_mapped_read_counts.csv` | TAB | reads per sample through preprocessing and alignments |
+| `samples/<sample>/processings/stringtie/*_rawcounts.csv` | comma | per-sample StringTie raw counts |
+| `*.gtf`, `*.bed`, `*.gz` | TAB | standard GTF/BED (BED coordinates 0-based, half-open) |
+
+# Reproducibility
+
+Every run of `circompara2` (except `-h`) records how its results were
+produced in the `run_info` directory of the project (analysis) directory,
+one sub-directory per invocation, named by date, time and process ID, e.g.
+`run_info/20261212_073042_3830281/` (`run_info/latest` links to the last
+one):
+
+| File | Content |
+|---|---|
+| `invocation.tsv` | command line, working directory, user, host, start and end time, duration, exit status, whether it was interrupted, build mode (`build`, `dry-run`, `clean`), number of files rebuilt, CirComPara2 version: release (`VERSION`), `git describe --dirty` and commit of the installation, `BUILD_INFO` of the installer, Docker image tag and VCS reference when run in the Docker image |
+| `circompara.log` | the full output of the run (SCons messages, every command, errors), each line timestamped |
+| `vars.py`, `meta.csv` | copies of the parameter and metadata files as given |
+| `parameters.json` | `variables`: every parameter as given or by default; `given`: the parameters set in `vars.py` or on the command line; `resolved`: the parameters after defaults and derived values (library strandness, circRNA methods, `CIRC_MAPPING` of each sample, index paths, samples and read files...); `random_seeds` |
+| `checksums.tsv` | size, date and md5 checksum of the META file, `vars.py`, genome FASTA, GTF, and of the GenePred and index files given by the user (index files larger than 1 GiB: size and date only); read files: size and date, md5 only with `CHECKSUM_READS = 'True'` |
+| `tool_versions.tsv` | version and path of every external tool (`unknown` if a tool does not report it), Python, R, SCons, the ccp2tools commit, operating system |
+| `python_packages.txt`, `R_packages.tsv` | Python (`pip freeze`) and R packages with versions |
+| `targets.tsv`, `targets_rebuilt.txt` | state of every output file at the end of the run: `executed` (rebuilt in this run; in a dry run: would be rebuilt), `up_to_date`, `failed`, `not_built` |
+| `parameters_changed.tsv` | parameters that differ from the last build in this directory (only when some do) |
+
+The `run_info` directory also keeps `targets_provenance.tsv`, the run that
+last built each output file. SCons only rebuilds what is out of date, so the
+results of a project can come from several runs: when the parameters differ
+from the last build, CirComPara2 prints a warning listing them (and, at the
+end, when tool versions differ); look up in `targets_provenance.tsv` which run
+(and so which `parameters.json`) produced a file.
+
+To repeat a run with the same parameters, regenerate its `vars.py` (all
+parameters, defaults included) from `parameters.json`:
+
+``` bash
+python2 /path/to/circompara2/src/utils/python/ccp2_run_info.py vars run_info/<run>/parameters.json > vars.py
+## compare the resolved parameters of two runs
+python2 /path/to/circompara2/src/utils/python/ccp2_run_info.py diff run_info/<run1>/parameters.json run_info/<run2>/parameters.json
+```
+
+Use the same CirComPara2 version (`git checkout <commit>` of
+`invocation.tsv`, or the same Docker image) and the same reference files
+(`checksums.tsv`). Set `CCP2_RUN_INFO=0` in the environment to disable the
+recording.
+
+Random seeds: HISAT2 (`--seed 123`), STAR (`--runRNGseed 123`) and Bowtie2
+(`--seed 123`) get fixed seeds by default (in `HISAT2_EXTRA_PARAMS`,
+`STAR_PARAMS`, `BOWTIE2_PARAMS`: keep them if you change these parameters);
+the index builders use seed 1. The other tools have no random component
+controlled by CirComPara2. Multithreaded HISAT2 writes reads in a varying
+order, so intermediate files (and, rarely, a read count) can differ between
+two otherwise identical runs; the circRNA and gene expression tables were
+identical in repeated runs of the test data.
 
 ## Run from the Docker image
 
@@ -393,7 +490,7 @@ Example commands using the test data follows:
 cd test_circompara
 mkdir genome_indexes
 cd genome_indexes
-../../src/utils/bash/make_indexes "-j2 GENOME=../annotation/CFLAR_HIPK3.fa ANNOTATION=../annotation/CFLAR_HIPK3.gtf" 
+../../src/utils/bash/make_indexes -j2 GENOME=../annotation/CFLAR_HIPK3.fa ANNOTATION=../annotation/CFLAR_HIPK3.gtf
 ```
 
 The above commands will eventually generate a `annotation_vars.py` file that can be appended to the `vars.py` file of your project so that circompara2 will skip the building of genome indexes. Note that `make_indexes` can use the same options provided by Scons showed above: `-j 2` option will allow the script to build two indexes in parallel.
@@ -517,7 +614,20 @@ circRNA read counts correlate with r = 0.999.
 | find_circ     | <http://github.com/marvin-jens/find_circ>                   |          1.2 |
 | BEDtools      | <http://bedtools.readthedocs.io>                            |       2.29.2 |
 | Samtools      | <http://www.htslib.org/>                                    |         1.10 |
+| DCC           | <https://github.com/dieterich-lab/DCC>                      |        0.4.8 |
+| circRNA_finder | <https://github.com/orzechoj/circRNA_finder>               |          1.1 |
+| StringTie     | <https://ccb.jhu.edu/software/stringtie/>                   |        2.1.4 |
+| Cufflinks (gffread) | <http://cole-trapnell-lab.github.io/cufflinks/>       |        2.2.1 |
+| gtfToGenePred | <http://hgdownload.cse.ucsc.edu/admin/exe/>                 |   v385 build |
+| GNU parallel  | <https://www.gnu.org/software/parallel/>                    |     20200922 |
+| HTSeq, pysam, pybedtools (Python) | <https://pypi.org>                      | 0.12.4, 0.15.4, 0.8.2 |
 | ccp2tools (R) | <https://github.com/egaffo/ccp2tools>                       | pinned commit |
+| Python        | <https://www.python.org>                                    |          2.7 |
+| R             | <https://www.r-project.org>                                 |   4.x (4.6.2 tested) |
+
+The versions installed in your system are recorded at each run in
+`run_info/<run>/tool_versions.tsv`; `src/utils/bash/ccp2_versions` prints
+them (run it in the environment of the `circompara2` wrapper).
 
 ## Errors with R packages
 
@@ -537,8 +647,47 @@ The core engine is the Scons build tool, which manage the various steps of the a
 
 With circompara2 you can chose to run either the circRNA, the linear genes (i.e. a traditional gene expression pipeline), or both branches of the pipeline (the default) by specifying with the `BYPASS` parameter which branch has to be skipped. Moreover, the `BYPASS` parameter can be set to `"linear,linmap"` if you already have the alignment files in BAM format and don't want to/can't/don't need to preprocess the raw reads. Then, circompara2 will extract the unaligned reads to search circRNAs from the BAM files listed in the LINMAPS parameter and use the BAM files to compute the CLPs.
 
+# Tests and test data
+
+The `test_circompara` directory contains a small dataset to check an
+installation in a few minutes: the genome sequence and Ensembl annotation of
+the CFLAR and HIPK3 gene regions (`annotation/`), reads of two paired-end
+samples (`reads/`), and two project directories: `analysis` (paired-end
+samples) and `analysis_se` (the same reads as single-end samples), each with
+its `meta.csv`; `vars.py` sets the genome and annotation. Run `circompara2` in
+either project directory (see [Test your installation](#test-your-installation)).
+The reads are not strand-specific.
+
+The `tests` directory contains regression tests that do not need the
+aligners: `tests/dryrun_configs.sh` lists the commands of about 40
+parameter configurations with `scons -n` and checks the strand options and
+the PE_AS_SE logic, `tests/test_run_info.sh` checks the `run_info` records,
+and `tests/test_*.sh` check single helper scripts. They need Python 2.7 and
+SCons 3.1.2 on `PATH` (e.g. the virtual environment and `bin` of an
+installation), some also bedtools, R with data.table, or ccp2tools:
+
+``` bash
+source /path/to/p2.7venv/bin/activate; export PATH=/path/to/circompara2/bin:$PATH
+for t in tests/test_*.sh; do bash $t; done
+bash tests/dryrun_configs.sh /tmp/dryrun_out
+```
+
+The same tests run on GitHub Actions (`.github/workflows/tests.yml`).
+
 # How to cite
 
 If you used CirComPara2 for your analysis, please add the following citation to your references:
 
 Enrico Gaffo, Alessia Buratin, Anna Dal Molin, Stefania Bortoluzzi, Sensitive, reliable and robust circRNA detection from RNA-seq with CirComPara2, Briefings in Bioinformatics, 2021;, bbab418, https://doi.org/10.1093/bib/bbab418
+
+Please also report the CirComPara2 version you used (`VERSION`, or the
+`circompara2_version` and `git_describe` lines of
+`run_info/<run>/invocation.tsv`). Citation metadata are in `CITATION.cff`
+(GitHub shows a "Cite this repository" button) and `codemeta.json`.
+
+# License
+
+CirComPara2 is free software released under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later): see
+`LICENSE`. The tools that the installer downloads (aligners, circRNA
+detection methods, etc.) are distributed under their own licenses.
