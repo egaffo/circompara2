@@ -16,7 +16,10 @@ if(is.na(ncpus)){
 ## CRAN repository: CCP2_CRAN_REPO can point to a dated snapshot (e.g.
 ## https://packagemanager.posit.co/cran/2026-12-11) for reproducible installs
 cran <- Sys.getenv("CCP2_CRAN_REPO", "https://cloud.r-project.org/")
-install.packages(packs, repos=cran, dependencies = T, Ncpus = ncpus)
+## dependencies = NA: Depends, Imports and LinkingTo only. Suggested packages
+## (testthat, rmarkdown, ...) are not used by CirComPara2 and need more
+## system libraries to build (e.g. libuv for fs).
+install.packages(packs, repos=cran, dependencies = NA, Ncpus = ncpus)
 
 #if (!requireNamespace("BiocManager", quietly = TRUE))
 #    install.packages("BiocManager")
