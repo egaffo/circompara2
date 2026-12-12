@@ -27,3 +27,23 @@ cd -
 ## is not silently reported as done. Pass -i to restore the old behaviour
 ## (keep going and ignore errors), e.g. ./install_circompara -i -j4
 $CIRCOMPARA_HOME/bin/scons -f $CIRCOMPARA_HOME/src/sconstructs/install_tools.py "$@"
+status=$?
+
+## Record what was installed (read by the circompara wrapper into each run's
+## run_info/<run>/invocation.tsv): the release in VERSION and the exact
+## source, from git when this is a checkout, otherwise from CCP2_VCS_REF
+## (e.g. a Docker build argument). Not written for dry runs or help.
+record=yes
+for a in "$@"; do
+    case "$a" in -n|--just-print|--dry-run|--recon|-h|--help|-H|-q|--question) record=no ;; esac
+done
+if [ $status -eq 0 ] && [ $record = yes ]; then
+    {
+        printf 'version\t%s\n' "$(head -1 $CIRCOMPARA_HOME/VERSION 2> /dev/null || echo unknown)"
+        printf 'git_describe\t%s\n' "$(git -C $CIRCOMPARA_HOME describe --always --dirty --tags 2> /dev/null || echo "${CCP2_VCS_REF:-unknown}")"
+        printf 'git_commit\t%s\n' "$(git -C $CIRCOMPARA_HOME rev-parse HEAD 2> /dev/null || echo "${CCP2_VCS_REF:-unknown}")"
+        printf 'install_date\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)"
+        printf 'install_command\t%s\n' "$(printf '%q ' "$0" "$@" | sed 's/ $//')"
+    } > $CIRCOMPARA_HOME/BUILD_INFO
+fi
+exit $status

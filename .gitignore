@@ -16,3 +16,4 @@ tools/
 
 ## run provenance written by every circompara invocation
 run_info/
+BUILD_INFO
