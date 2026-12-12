@@ -422,20 +422,9 @@ cfinder = env.Command(cfinder_target,
 for t in cfinder[1:]:
     env.Command(os.path.join(bin_dir, "${SOURCE.file}"), t, SymLink)
 
-# SAMTOOLS <v1.0 is required by circrna_finder
-samtools0_dir = os.path.join(tools_dir, 'samtools-0.1.20')
-samtools0_tar = '0.1.20.tar.gz'
-samtools0_url = 'https://github.com/samtools/samtools/archive/' + samtools0_tar
-samtools0_target = [os.path.join(tools_dir, samtools0_tar), 
-                    os.path.join(samtools0_dir, 'samtools')]
-samtools0 = env.Command(samtools0_target, 
-                        [], 
-                        ['wget -O $TARGET  ' + samtools0_url,
-                        'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}',
-                        ' && '.join(['cd ' + samtools0_dir, 
-                                     'make']) + 
-                        '; cd ' + Dir('.').abspath])
-env.Command(os.path.join(bin_dir, 'samtools_v0', "${SOURCE.file}"), samtools0[1], SymLink)
+## samtools 0.1.20 (for circRNA_finder) is no longer installed: circRNA_finder
+## calls samtools only on STAR's Chimeric.out.sam, which CirComPara2 does not
+## produce (STAR --chimOutType Junctions), and its BAM output is not used.
 
 # GNU PARALLEL
 parallel_dir = os.path.join(tools_dir, 'parallel')
