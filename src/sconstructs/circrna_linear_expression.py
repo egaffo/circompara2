@@ -1,17 +1,19 @@
 '''
 COMPUTE BACKSPLICES' LINEAR COUNTS FOR CLR (CIRCULAR TO LINEAR RATIO)
+
+For each circRNA and sample, count the fragments that are linearly spliced
+on the backsplice ends: a read has an intron ending on the base just before
+the circRNA start, or starting on the base just after the circRNA end
+(ccp2tools::write_lin_bks_counts(), called by ccp_bks_linear_counts.R).
+Mates of a pair count once (fragments are identified by read name), so
+single-end and paired-end samples need no different setting.
+
+Output: bks_lin_frag_counts.csv (long table: sample_id, circ_id, lin_start,
+lin_end, lin_any, method, strand_specific, count_unspliced).
 '''
 
 import os, re
 Import('*')
-
-def writeListFile(target, source, env):
-   
-    with open(target[0].path, 'w') as listfile:
-        listfile.write('\n'.join([s.abspath for s in source]))
-
-    return None
-
 
 try:
     env = env_circrna_linexp.Clone()
@@ -31,159 +33,52 @@ except NameError as ne:
 
 env['CIRCOMPARA_HOME'] = env['ENV']['CIRCOMPARA_HOME']
 
-env.SetDefault(LIN_COUNTER = 'dcc')
+env.SetDefault(LIN_COUNTER = 'ccp')
+env.SetDefault(UNSTRANDED_CIRCS = False)
+env.SetDefault(CPUS = 1)
 
 if 'LIB_STRANDNESS' not in env:
     m = re.search(r'--rna-strandness[\s=]+([FR]{1,2})\b', str(env['HISAT2_EXTRA_PARAMS']))
     env['LIB_STRANDNESS'] = m.group(1) if m else ''
 
-if 'dcc' in env['LIN_COUNTER']:
-    ## convert circRNA GTF to BED
-    circ_coords_cmd = '''zcat ${SOURCES[0]} | '''\
-                      '''sed -r 's/([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t'''\
-                                '''([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t'''\
-                                '''([^\\t]+)\\t([^\\t]+)\\tgene_id "([^"]+)";'''\
-                                '''/echo -e "\\1\\t\\$$((\\4-1))\\t\\5\\t'''\
-                                          '''@\\9@\\t\\6\\t\\7"/e' | '''\
-                      '''sed -r 's/@/"/g' > $TARGET && '''\
-                      '''sed -i '1ichr\\tstart\\tend\\tname\\tscore'''\
-                      '''\\tstrand' $TARGET'''
+## featureCounts-like strandedness of the HISAT2 alignments:
+## 0 unstranded, 1 read 1 (or the single read) on the transcript strand
+## (F, FR), 2 read 1 on the opposite strand (R, RF; e.g. dUTP).
+strand_specific_codes = {'': 0, 'F': 1, 'FR': 1, 'R': 2, 'RF': 2}
+if env['LIB_STRANDNESS'] not in strand_specific_codes:
+    print('Error: unknown library strandness "' + str(env['LIB_STRANDNESS']) + \
+          '": use one of F, R, FR, RF in HISAT2_EXTRA_PARAMS (--rna-strandness)')
+    Exit(1)
+strand_specific = strand_specific_codes[env['LIB_STRANDNESS']]
 
-    circ_coords = env.Command('circrnas.bed', 
-                              env['CIRCRNAS'], 
-                              circ_coords_cmd)
+## circRNA IDs carry the strand only for stranded circRNAs, as in
+## reliable_circexp.csv (see analyze_circrnas.py): otherwise a circRNA gets
+## the linear fragments of both strands.
+no_strand_in_ids = ''
+if not env['LIB_STRANDNESS'] or env['UNSTRANDED_CIRCS']:
+    no_strand_in_ids = ' -n'
 
-    ## use DCC to compute circRNA host gene linear expression
-    btmcovstrand = '-N' ## check if stranded read alignment
-    if env['LIB_STRANDNESS']:
-        btmcovstrand = ''
-            
-    ## make file listing circRNA coordinates for each sample:
-    ## we actually repeat the same circRNA coordinates file
-    ## as it is valid for all samples
-    env['N_SAMPLES'] = len(list(env['RUNS_DICT'].keys()))
-    circrna_beds = env.Command('circrna_beds', 
-                              [circ_coords for i in range(0, env['N_SAMPLES'])], 
-                              writeListFile)
-    
-    ## make file listing linear mapping files for the samples
-    bams = env.Command('bam_files', 
-                       [env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS'] for 
-                        s in sorted(env['RUNS_DICT'].keys())],
-                       writeListFile)
-    
-    ## compute linear counts and set the right names in table header
-    dcclinexp_sources = [bams, circrna_beds, circ_coords]
-    dcclinexp_target = 'LinearCount'
-    dcclinexp_cmd = '''DCC -G ''' + btmcovstrand + \
-                 ''' -A $GENOME_FASTA -O $TARGET.dir '''\
-                 '''-B @${SOURCES[0].abspath} -C ${SOURCES[2].abspath} '''\
-                 '''@${SOURCES[1].abspath} && '''\
-                 '''sed -i '1s/.*/chr\\tstart\\tend\\t''' +\
-                 '\\t'.join([s for s in sorted(env['RUNS_DICT'].keys())]) +\
-                 '''/' $TARGET'''
-    dcclinexp = env.Command(dcclinexp_target, 
-                         dcclinexp_sources, 
-                         dcclinexp_cmd)
+def writeBamList(target, source, env):
+    ## one line per sample: BAM path <TAB> sample name
+    with open(target[0].path, 'w') as listfile:
+        for s, bam in zip(env['SAMPLE_NAMES'], source):
+            listfile.write(bam.abspath + '\t' + s + '\n')
+    return None
 
-    linexp = dcclinexp
-    
-if 'ccp' in env['LIN_COUNTER']:
-    
-    genome_file_cmd = '''fasta_len.py $SOURCE > $TARGET'''
-    genome_file = env.Command('chr_len.genome', 
-                              env['GENOME_FASTA'],
-                              genome_file_cmd)
-    ## TODO: is it safer to instead use the BAM header to get the chromosome sorting?
-    ## Should it be done on the fly for each BAM file? This would imply to (unnecessarily?) 
-    ## re-sort the circRNA file for each sample
-    ## genome_file_cmd = '''samtools view -H $SOURCE | grep "^@SQ" | '''\
-    ##                   '''sed -r 's/.*SN:([^\t]+)\tLN:([0-9]+)/\1\t\2/' > $TARGET'''
-    ## genome_file = env.Command('chr_len.genome', env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS']], genome_file_cmd)
-    
-    ## Count only the linear reads from the circRNA (sense) strand.
-    ## Each BAM record is counted with its own strand: for paired-end FR/RF
-    ## data '-s' counts the sense mate of each pair (mate 1 for FR, mate 2
-    ## for RF); single-end reverse-stranded ('R', e.g. dUTP) reads are
-    ## antisense, so they need '-S'.
-    btmcovstrand = ''
-    if env['LIB_STRANDNESS'] == 'R':
-        btmcovstrand = '-S'
-    elif env['LIB_STRANDNESS']:
-        btmcovstrand = '-s'
-    
-    ## TODO: improve the counting by considering only linear spliced reads
-    ## and linear reads spanning the splice site, while not counting reads
-    ## exactly matching splice site bound (for which we cannot decide 
-    ## whether they belong to the circular or the linear transcript)
-    #for s in sorted(runs_dict.keys()):
-    #    ## keep only spliced reads
-    #    target_1 = "lin_spliced_reads_in_bks.tab"
-    #    sources_1 = [runs_dict[s]['LINEAR_ALIGNMENTS'], 
-    #                 circexp['SNP_UNIQUE_CIRC']]
-    #    cmd_1 = '''samtools view ${SOURCES[0]} | grep "N" | bedtools '''\
-    #            '''coverage -counts -sorted ''' + btmcovstrand + \
-    #            ''' -a ${SOURCES[1]} -b stdin > $TARGET '''
-    #    lin_spliced_reads_in_bks = env.Command(target_1, sources_1, cmd_1)
-    
-    #    ## keep only linear reads spanning backsplice
-    #    ## Hint: use bedtools slop to consider bases outside the 
-    #    ## backsplice start/end sites
-    #    target_2 = "lin_reads_spanning_bks.tab"
-    #    sources_2 = sources_1.append(genome_file)
-    #    cmd_2 = '''samtools view ${SOURCES[0]} | grep -v "N" | '''\
-    #            '''bedtools coverage -counts -sorted ''' + btmcovstrand + \
-    #            ''' -a <( bedtools slop -b 1 -i ${SOURCES[1]} ) '''\
-    #            '''-b stdin > $TARGET '''
-    #    lin_reads_spanning_bks = env.Command(target_2, sources_2, cmd_2)
-    
-    ## TODO: preliminary select read aligned to circRNAs
-    # bedtools intesect sn_unique_circ.gtf f1.bam f2.bam
-     
-    ## count alignments (also) on circRNA outer positions.
-    ## The -s in bedtools flank is not necessary since the flanking 
-    ## regions are the same size in this case. Yet, it maybe useful 
-    ## for chromosome terminal postions....   
-    #btmcov_sources = [[env['CIRCRNAS'], genome_file], 
-    #                  [env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS'] for 
-    #                             s in sorted(env['RUNS_DICT'].keys())]]
-    #btmcov_target = 'bks_linear_counts.tab'
-    #btmcov_cmd = '''bedtools flank -i ${SOURCES[0]} -g ${SOURCES[1]} -s -b 1 | '''\
-    #             '''bedtools multicov ''' + btmcovstrand + \
-    #             ''' -bed stdin -bams ${SOURCES[2:]} > ${TARGET} '''\
-    #             '''&& sed -i '1ichr\\tsource\\tfeature\\tstart\\tend'''\
-    #             '''\\tscore\\tstrand\\tframe\\tname\\t''' +\
-    #             '\\t'.join([s for s in sorted(env['RUNS_DICT'].keys())]) +\
-    #             '''' $TARGET'''
-    #btmcov = env.Command(btmcov_target, 
-    #                     btmcov_sources, 
-    #                     btmcov_cmd)
-    #linexp = btmcov
+samples = sorted(env['RUNS_DICT'].keys())
+bam_list = env.Command('bam_files.tsv',
+                       [env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS'] for s in samples],
+                       writeBamList,
+                       SAMPLE_NAMES = samples)
+## the file content depends on the sample names too
+env.Depends(bam_list, env.Value(samples))
 
-    sorted_sn_cmd = '''bedtools flank -i ${SOURCES[0]} -g ${SOURCES[1]} -s -b 1 | '''\
-                    '''bedtools sort -faidx ${SOURCES[1]} -i stdin > $TARGET'''
-                    #'''sort -k1,1 -k4,4n > $TARGET'''
-    sorted_sn = env.Command('sorted_sn_circ.gtf',
-                            [env['CIRCRNAS'], genome_file],
-                            sorted_sn_cmd)
-    res = {}
-    for s in sorted(env['RUNS_DICT'].keys()):
-        ## TODO: preliminary select read aligned to circRNAs
-        # bedtools intesect env['CIRCRNAS'] f1.bam | bedtools coverage
-        btmcov_sources = [sorted_sn, genome_file,
-                          env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS']]
-        btmcov_target = s + '_bks_linear_counts.tab'
-        #btmcov_cmd = '''bedtools coverage -counts -sorted ''' + btmcovstrand + \
-        #             ''' -g ${SOURCES[1]} -a ${SOURCES[0]} -b ${SOURCES[2]} > ${TARGET} '''
-        btmcov_cmd = '''parallel --pipepart -k -j $CPUS -a ${SOURCES[0]} --block -10 "''' + \
-                     '''bedtools coverage -counts -sorted ''' + btmcovstrand + \
-                     ''' -g ${SOURCES[1]} -a stdin -b ${SOURCES[2]}" > ${TARGET} '''
-        res[s] = env.Command(btmcov_target, 
-                             btmcov_sources, 
-                             btmcov_cmd)
+linexp_cmd = 'ccp_bks_linear_counts.R -c ${SOURCES[0]} -b ${SOURCES[1]} '\
+             '-s ' + str(strand_specific) + no_strand_in_ids + \
+             ' -t $CPUS -o $TARGET'
+linexp = env.Command('bks_lin_frag_counts.csv',
+                     [env['CIRCRNAS'], bam_list,
+                      [env['RUNS_DICT'][s]['LINEAR_ALIGNMENTS'] for s in samples]],
+                     linexp_cmd)
 
-    linexp = env.Command('bks_linear_counts.tab',
-                         [list(res.values())], 
-                         "grep -H '.' ${SOURCES} > $TARGET")
-   
 Return('linexp')

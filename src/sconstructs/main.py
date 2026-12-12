@@ -257,9 +257,10 @@ vars.Add('CIRC_MAPPING',
          '''{'SE':['STAR','TOPHAT','BOWTIE2'],'PE':['BWA','SEGEMEHL']}''')
 
 vars.Add('LIN_COUNTER', 
-         'The method to estimate circRNA-host gene '\
-         'linear expression. Available are using the DCC '\
-         '[dcc], or the CirComPara [ccp] method', 
+         'The method to count the linear fragments on the backsplice ends '\
+         '(for the circular-to-linear ratio). Only [ccp] is available: fragments '\
+         'with a read linearly spliced at the circRNA start or end '\
+         '(ccp2tools R package). [dcc] is deprecated and replaced by [ccp]', 
          'ccp')
 vars.Add('FIX_READ_HEADER', 
          'Trim FASTQ headers to the read ids. '\
@@ -359,6 +360,18 @@ if env['UNSTRANDED_CIRCS'].lower() == 'true':
     env.Replace(UNSTRANDED_CIRCS = True)
 else:
     env.Replace(UNSTRANDED_CIRCS = False)
+
+## linear fragments on the backsplice ends: one method left
+if env['LIN_COUNTER'].lower() == 'dcc':
+    print('Warning: LIN_COUNTER=dcc is deprecated and no longer supported: '\
+          'the linear counts on the backsplice ends are computed with the '\
+          'ccp method (LIN_COUNTER=ccp).')
+    env.Replace(LIN_COUNTER = 'ccp')
+elif env['LIN_COUNTER'].lower() != 'ccp':
+    print('Error: unknown LIN_COUNTER "' + env['LIN_COUNTER'] + '": use ccp')
+    Exit(1)
+else:
+    env.Replace(LIN_COUNTER = 'ccp')
 
 env['BYPASS'] = env['BYPASS'].split(',')
 

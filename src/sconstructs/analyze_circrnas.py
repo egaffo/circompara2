@@ -12,7 +12,7 @@ def write_list_files(target, source, env):
                    - circrnas.gtf.list.txt
                    - circ_to_genes.tsv.list.txt
                    - gene_to_circ.tsv.list.txt
-                   - bks_linear_counts.tab.list.txt
+                   - bks_lin_frag_counts.csv.list.txt
                    - meta.csv.list.txt
                    - vars.py.list.txt
     '''
@@ -26,7 +26,7 @@ def write_list_files(target, source, env):
                  os.path.join('circular_expression', 'circrna_collection',
                               'combined_circrnas.gtf.gz'), 
                  os.path.join('circular_expression', 'circrna_linexp', 
-                              'bks_linear_counts.tab'), 
+                              'bks_lin_frag_counts.csv'), 
                  'meta.csv', 
                  'vars.py']
    
@@ -47,9 +47,9 @@ try:
     circrnas_gtf_list = env.WriteLinesInTxt(circrnas_gtf_list_targets,
                                             circrnas_gtf_list_sources)
     
-    ## collect bks_linear_counts.tab files into a filelist
+    ## collect bks_lin_frag_counts.csv files into a filelist
     bks_linear_counts_list_sources = env['BKS_LIN_COUNTS']
-    bks_linear_counts_list_targets = ['bks_linear_counts.tab.list.txt']
+    bks_linear_counts_list_targets = ['bks_lin_frag_counts.csv.list.txt']
     bks_linear_counts_list = env.WriteLinesInTxt(bks_linear_counts_list_targets,
                                                  bks_linear_counts_list_sources)
 
@@ -75,9 +75,9 @@ except NameError, ne:
              'paths, one per row', 
              'combined_circrnas.gtf.gz.list.txt')
     vars.Add('BKS_LIN_COUNTS', 
-             'The file with linear gene expression for each circRNA or '\
-             'a text file with a list of bks_linear_counts.tab file paths, one per row', 
-             'bks_linear_counts.tab.list.txt')
+             'The file with the linear fragment counts on the backsplice ends (bks_lin_frag_counts.csv) or '\
+             'a text file with a list of bks_lin_frag_counts.csv file paths, one per row', 
+             'bks_lin_frag_counts.csv.list.txt')
     vars.Add('MIN_METHODS', 
              'Number of methods that commmonly detect a circRNA to '\
              ' define the circRNA as reliable', 
@@ -140,7 +140,7 @@ except NameError, ne:
     if env['CCP_DIRS'] != '':
         make_lists_targets = ['circrnas.gtf.list.txt', 
                               'combined_circrnas.gtf.gz.list.txt', 
-                              'bks_linear_counts.tab.list.txt', 
+                              'bks_lin_frag_counts.csv.list.txt', 
                               'meta.csv.list.txt', 
                               'vars.py.list.txt']
 

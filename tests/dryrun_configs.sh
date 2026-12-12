@@ -46,6 +46,9 @@ run trimmomatic     analysis    0 "PREPROCESSOR=trimmomatic"
 run typo_method     analysis    1 "CIRCRNA_METHODS=ciri,cirri"
 run pe_nofixheader  analysis    0 "FIX_READ_HEADER=False"
 run se_nofixheader  analysis_se 0 "FIX_READ_HEADER=False"
+run pe_RF_unstrcircs analysis   0 "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "UNSTRANDED_CIRCS=True"
+run lin_dcc         analysis    0 "LIN_COUNTER=dcc"
+run lin_typo        analysis    1 "LIN_COUNTER=bedtools"
 
 ## strand parameters that must hold
 chk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "ok   $1: $3"; else echo "FAIL $1: $3"; fail=1; fi; }
@@ -57,7 +60,6 @@ nchk pe_FR       '^DCC .* -N '                              'DCC not unstranded 
 chk  pe_RF_allPE 'tophat2 .*--library-type fr-firststrand'  'TopHat2 PE mode RF is first-strand'
 nchk pe_RF_allPE '^DCC .* -ss '                             'DCC first-strand on original RF pairs'
 chk  se_R        'fastq_rev_comp.py'                        'SE R reads reverse complemented'
-chk  se_R        'bedtools coverage -counts -sorted -S'     'linear counts on sense strand for SE R'
 chk  pe_RF_eq    'fastq_rev_comp.py'                        "'--rna-strandness=RF' recognized"
 chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for unstranded data'
 
@@ -69,6 +71,29 @@ nchk pe_unstranded 'grep -w gene '                                 'no grep for 
 chk  pe_nofixheader "trim_read_header.py -k -s '.' -f .*unmapped_1.fastq.gz -r .*unmapped_2.fastq.gz" 'PE mate IDs made unique, header kept'
 chk  pe_unstranded  "trim_read_header.py -s '.' -f .*unmapped_1.fastq.gz -r "                         'PE header trimmed by default'
 nchk se_nofixheader 'trim_read_header.py'                                                              'SE reads concatenated as they are'
+
+## linear fragments on the backsplice ends (phase 02): ccp2tools via
+## ccp_bks_linear_counts.R; strandedness 0/1/2 as in featureCounts; circRNA
+## IDs without strand (-n) unless the circRNAs are stranded
+lin='ccp_bks_linear_counts.R -c .*circrna_collection/unique_circ_ids.gtf.gz -b .*circrna_linexp/bam_files.tsv'
+chk  pe_unstranded    "$lin -s 0 -n -t 4 -o .*circrna_linexp/bks_lin_frag_counts.csv"  'linear counts unstranded, unstranded IDs'
+chk  se_unstranded    "$lin -s 0 -n -t "  'linear counts unstranded (SE)'
+chk  pe_RF            "$lin -s 2 -t "     'linear counts reverse-stranded for RF, stranded IDs'
+chk  pe_RF_eq         "$lin -s 2 -t "     'linear counts reverse-stranded for RF (=)'
+chk  pe_RF_allPE      "$lin -s 2 -t "     'linear counts reverse-stranded for RF (CIRC_MAPPING=PE)'
+chk  pe_FR            "$lin -s 1 -t "     'linear counts forward-stranded for FR'
+chk  se_R             "$lin -s 2 -t "     'linear counts reverse-stranded for SE R'
+chk  se_F             "$lin -s 1 -t "     'linear counts forward-stranded for SE F'
+chk  pe_RF_unstrcircs "$lin -s 2 -n -t "  'UNSTRANDED_CIRCS: unstranded IDs, both strands counted'
+chk  lin_dcc          "$lin -s 0 -n -t "  'LIN_COUNTER=dcc falls back to ccp'
+chk  lin_dcc          'LIN_COUNTER=dcc is deprecated'  'LIN_COUNTER=dcc deprecation message'
+nchk lin_dcc          '^DCC .* -G '       'no DCC linear counting'
+chk  lin_typo         'unknown LIN_COUNTER' 'unknown LIN_COUNTER rejected'
+for cfg in pe_unstranded se_R pe_RF; do
+    nchk $cfg 'bedtools coverage -counts' 'old bedtools linear counting gone'
+    nchk $cfg 'parallel --pipepart'       'no chunked input for bedtools -sorted'
+    chk  $cfg 'ccp_circrna_expression.R -c .* -l .*circrna_analyze/bks_lin_frag_counts.csv.list.txt' 'ccp_bks_linexp.csv made from bks_lin_frag_counts.csv'
+done
 
 echo "outputs in $outdir"
 exit $fail

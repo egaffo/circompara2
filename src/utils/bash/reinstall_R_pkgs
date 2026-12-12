@@ -9,3 +9,7 @@ export R_LIBS=$CIRCOMPARA_HOME/tools/R_libs
 
 ## install other tools
 $CIRCOMPARA_HOME/src/utils/R/install_R_libs.R 
+## re-install the ccp2tools package from the source of the last installation
+if [ -d "$CIRCOMPARA_HOME/tools/ccp2tools_src" ]; then
+    $CIRCOMPARA_HOME/src/utils/R/install_ccp2tools.R $CIRCOMPARA_HOME/tools/ccp2tools_src
+fi

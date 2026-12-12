@@ -18,7 +18,7 @@ option_list <- list(
                 help = "(DEPRECATED) Keep circRNAs commonly detected by >= m circRNA detection methods (in at least one sample)"),
     make_option(c("-l", "--lin_reads"), action = "store", type = "character",
                 default = "",
-                help = "The backsplice linear expression read count file or text file listing bks_linear_counts.tab.gz file paths to merge"),
+                help = "The linear fragment counts on the backsplice ends (bks_lin_frag_counts.csv, from ccp_bks_linear_counts.R) or a text file listing such files"),
     make_option(c("-o", "--outdir"), action = "store", type = "character",
                 default = "./",
                 help = "Output directory")
@@ -185,69 +185,39 @@ dir.create(path = results.path, recursive = T, showWarnings = F)
 
 if(lin_reads != ""){
 
-    ## linear expression
-    first.line.dt <- fread(lin_reads, showProgress = F, nrows = 1, header = F)
-    if(ncol(first.line.dt) == 1){
-        ## case: text file listing circrnas.gtf files
+    ## Linear fragments on the backsplice ends, as written by
+    ## ccp_bks_linear_counts.R (ccp2tools stored format): sample_id, circ_id,
+    ## lin_start, lin_end, lin_any, method, strand_specific, count_unspliced.
+    ## The argument is either such a file or a text file listing such files.
+    first.line <- readLines(lin_reads, n = 1L)
+    if(!grepl("lin_any", first.line, fixed = TRUE)){
+        ## case: text file listing the count files
         lin_reads <- readLines(lin_reads)
+        lin_reads <- lin_reads[nzchar(lin_reads)]
     }
 
-    first.line.dt <- fread(lin_reads[1], showProgress = F, nrows = 1, header = F)
-    if(first.line.dt$V1 == "chr"){
-        ## DCC input: samples in various tables need to be merged
-        bks_linear_counts.tab.gz.tables <-
-            lapply(lin_reads, fread, data.table = T,
-                   showProgress = F, header = T)
-
-        melt.dcc.linexp.tab <- function(x){
-            # ## DCC uses BED coordinates, we need to convert
-            # x[, circ_id := paste0(chr, ":", start+1, "-",
-            #                       end)][, `:=`(chr = NULL,
-            #                                    start = NULL,
-            #                                    end = NULL)]
-            melt(x,
-                 id.vars = "circ_id",
-                 variable.name = "sample_id",
-                 value.name = "lin.reads")
-        }
-
-        bks_linear_counts.tab.gz.m <-
-            rbindlist(lapply(bks_linear_counts.tab.gz.tables,
-                             melt.dcc.linexp.tab),
-                      use.names = T)
-    }else{
-        ## CCP input
-        bks_linear_counts.tab.gz <- rbindlist(lapply(lin_reads, fread, data.table = T,
-                                                     showProgress = F),
-                                              use.names = T)
-        bks_linear_counts.tab.gz[, c("sample_id", "chr") := (tstrsplit(V1, ":"))]
-        bks_linear_counts.tab.gz[, `:=`(sample_id = sub("_bks_linear_counts.tab$", "",
-                                                        basename(sample_id)),
-                                        circ_id = sub('.*"([^"]+)".*', "\\1", V9))]
-
-        bks_linear_counts.tab.gz[, V1 := NULL]
-        ## remove strand info from circ_id
-        bks_linear_counts.tab.gz[, circ_id := sub(":[-+.]", "", circ_id)]
-
-        ## convert circ_id into BED format
-        bks_linear_counts.tab.gz[, c("chr", "start",
-                                     "end"):=tstrsplit(circ_id, ":|-",
-                                                       type.convert = T)][, circ_id := paste0(chr, ":", start-1, "-", end)]
-
-        bks_linear_counts.tab.gz.m <-
-            bks_linear_counts.tab.gz[, .(lin.reads = sum(V10)),
-                                     by = .(sample_id, circ_id)]
+    lin.counts <- rbindlist(lapply(lin_reads, fread, data.table = T,
+                                   showProgress = F, header = T,
+                                   colClasses = list(character = c("sample_id",
+                                                                   "circ_id"))),
+                            use.names = T)
+    if(!all(c("sample_id", "circ_id", "lin_start",
+              "lin_end", "lin_any") %in% names(lin.counts))){
+        stop("unexpected format of the linear count file(s): ",
+             paste(lin_reads, collapse = ", "),
+             ". Expected the columns sample_id, circ_id, lin_start, lin_end, lin_any")
     }
+
+    ## circ_id in BED coordinates (chr:start-end, 0-based start), with the
+    ## strand (chr:start-end:strand) for stranded circRNAs, as in
+    ## reliable_circexp.csv. lin.reads: fragments at either end.
+    bks_linear_counts.m <- lin.counts[, .(sample_id, circ_id,
+                                          lin.reads = lin_any,
+                                          lin_start, lin_end)]
+
     ## save
-    bks_linear_counts.tab.gz.filename <- file.path(results.path, "ccp_bks_linexp.csv")
-    fwrite(x = bks_linear_counts.tab.gz.m,
-           file = bks_linear_counts.tab.gz.filename,
+    bks_linear_counts.filename <- file.path(results.path, "ccp_bks_linexp.csv")
+    fwrite(x = bks_linear_counts.m,
+           file = bks_linear_counts.filename,
            showProgress = F)
-
-    # library(R.utils)
-    # gzip(bks_linear_counts.tab.gz.filename,
-    #      destname = paste0(bks_linear_counts.tab.gz.filename, '.gz'))
-
 }
-
-
