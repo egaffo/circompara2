@@ -288,6 +288,15 @@ vars.Add('PE_AS_SE',
          'paired-end samples. No effect on single-end samples',
          'False')
 
+## provenance (run_info/)
+vars.Add('CHECKSUM_READS',
+         'Set True to record the md5 checksum of the read files (and of the '\
+         'LINMAPS alignments) in run_info/<run>/checksums.tsv. Reference genome, '\
+         'annotation and index files given by the user are always checksummed '\
+         '(index files larger than 1 GiB by size and date only); read files only '\
+         'by size and date unless this option is True',
+         'False')
+
 ## performance options
 vars.Add('SAM_SORT_MM', 
          'Value for samtools sort -m option', 
@@ -307,6 +316,16 @@ unknown = vars.UnknownVariables()
 if unknown:
     print "Run sample: unknown variables", unknown.keys()
     Exit(1)
+
+## RUN PROVENANCE (run_info/, see src/utils/python/ccp2_run_info.py):
+## the variables as SCons got them (vars.py, command line or default),
+## before the derived values computed below
+import sys, copy, json, atexit
+sys.path.insert(0, os.path.join(env['ENV']['CIRCOMPARA_HOME'], 'src', 'utils', 'python'))
+import ccp2_run_info
+run_info_variables = copy.deepcopy(dict((k, env.get(k)) for k in vars.keys()))
+run_info_given = sorted((set(ccp2_run_info.read_vars_file(variables_file).keys()) | \
+                         set(ARGUMENTS.keys())) & set(vars.keys()))
 
 env.Append(BUILDERS = {'WriteLinesInTxt' : WriteLinesInTxt})
 
@@ -777,3 +796,124 @@ Clean('.', linexp_dir)
 Clean('.', circexp_dir)
 Clean('.', collect_read_stats_dir)
 Clean('.', qre_dir)
+
+## RUN PROVENANCE: write run_info/<run>/ (parameters, checksums) now, and the
+## state of every derived file when SCons exits. The circompara wrapper makes
+## the run directory (CCP2_RUN_INFO_DIR) and adds the command line, log, exit
+## status and tool versions; without the wrapper a directory is made here.
+def run_info_path(p):
+    p = str(p)
+    return p if os.path.isabs(p) else os.path.join(Dir('#').abspath, p)
+
+if not GetOption('help') and os.environ.get('CCP2_RUN_INFO', '1') != '0':
+    run_info_top = Dir('#').abspath
+    run_info_dir = os.environ.get('CCP2_RUN_INFO_DIR', '')
+    if run_info_dir:
+        if not os.path.isdir(run_info_dir):
+            os.makedirs(run_info_dir)
+    else:
+        run_info_dir = ccp2_run_info.make_run_dir(run_info_top)
+    run_info_id = os.path.basename(os.path.normpath(run_info_dir))
+    if GetOption('clean'):
+        run_info_mode = 'clean'
+    elif GetOption('no_exec') or GetOption('question'):
+        run_info_mode = 'dry-run'
+    else:
+        run_info_mode = 'build'
+
+    run_info_resolved = dict((k, env.get(k)) for k in vars.keys())
+    for k in ['LIB_STRANDNESS', 'INPUT_LIB_STRANDNESS', 'LINEAR_EXPRESSION_METHODS',
+              'ORIGINAL_ANNOTATION']:
+        run_info_resolved[k] = env.get(k)
+    run_info_resolved['SAMPLES'] = dict(samples)
+    if not 'circular' in env['BYPASS']:
+        ## CIRC_MAPPING as resolved for each sample by circrna_methods.py
+        run_info_resolved['CIRC_MAPPING_PER_SAMPLE'] = \
+            dict((s, runs_dict[s]['CIRCULAR_EXPRESSION'].get('CIRC_MAPPING')) \
+                 for s in runs_dict.keys())
+    run_info_resolved = ccp2_run_info.jsonable(run_info_resolved)
+    run_info_params = {'format': ccp2_run_info.FORMAT,
+                       'run': run_info_id,
+                       'build_mode': run_info_mode,
+                       'variables': ccp2_run_info.jsonable(run_info_variables),
+                       'given': run_info_given,
+                       'command_line_variables': ccp2_run_info.jsonable(dict(ARGUMENTS)),
+                       'resolved': run_info_resolved,
+                       'random_seeds': ccp2_run_info.random_seeds(run_info_resolved),
+                       'scons_options': {'num_jobs': GetOption('num_jobs'),
+                                         'keep_going': GetOption('keep_going')}}
+    run_info_params = json.loads(json.dumps(run_info_params))
+    ccp2_run_info.write_json(os.path.join(run_info_dir, 'parameters.json'), run_info_params)
+    ## copies of vars.py and of the META file, as given
+    import shutil
+    for f in [run_info_path(variables_file), env['META']]:
+        if os.path.isfile(f):
+            shutil.copy2(f, os.path.join(run_info_dir, os.path.basename(f)))
+
+    ## warn when the parameters differ from the last build in this directory:
+    ## files that are not rebuilt keep the results of the earlier parameters
+    run_info_last = os.path.join(run_info_top, 'run_info', 'last_build_parameters.json')
+    if run_info_mode != 'clean' and os.path.isfile(run_info_last):
+        try:
+            run_info_old = ccp2_run_info.read_json(run_info_last)
+            run_info_diffs = ccp2_run_info.diff_params(run_info_old, run_info_params)
+        except (ValueError, IOError) as e:
+            print('Warning: cannot read ' + run_info_last + ': ' + str(e))
+            run_info_diffs = []
+        if run_info_diffs:
+            ccp2_run_info.write_tsv(os.path.join(run_info_dir, 'parameters_changed.tsv'),
+                                    ['parameter', 'last_build', 'this_run'],
+                                    [(k, json.dumps(o), json.dumps(n)) \
+                                     for k, o, n in run_info_diffs])
+            print('WARNING: parameters changed since the last build in this '\
+                  'directory (run ' + str(run_info_old.get('run')) + '): ' + \
+                  ', '.join([d[0] for d in run_info_diffs]) + '. SCons rebuilds '\
+                  'the files whose commands changed; files not rebuilt keep the '\
+                  'results of earlier runs (see run_info/targets_provenance.tsv '\
+                  'and ' + os.path.join('run_info', run_info_id, 'parameters_changed.tsv') + ')')
+
+    ## checksums of the inputs given by the user
+    if run_info_mode != 'clean':
+        reads_policy = 'md5' if str(env['CHECKSUM_READS']).lower() == 'true' else 'stat'
+        cs = [('META', env['META'], 'md5'),
+              ('VARS', run_info_path(variables_file), 'md5')]
+        if run_info_variables.get('GENOME_FASTA'):
+            cs.append(('GENOME_FASTA', run_info_path(run_info_variables['GENOME_FASTA']), 'md5'))
+        if run_info_variables.get('ANNOTATION'):
+            cs.append(('ANNOTATION', run_info_path(run_info_variables['ANNOTATION']), 'md5'))
+        for k in ['GENEPRED', 'GENOME_INDEX', 'SEGEMEHL_INDEX', 'BWA_INDEX',
+                  'BOWTIE2_INDEX', 'BOWTIE_INDEX', 'STAR_INDEX']:
+            if run_info_variables.get(k):
+                for f in ccp2_run_info.index_files(k, run_info_path(run_info_variables[k])):
+                    cs.append((k, f, 'md5_small'))
+        for s in sorted(samples.keys()):
+            for f in samples[s]:
+                cs.append(('READS:' + s, f, reads_policy))
+        if run_info_variables.get('LINMAPS'):
+            try:
+                for s, f in sorted(ast.literal_eval(str(run_info_variables['LINMAPS'])).items()):
+                    cs.append(('LINMAPS:' + s, run_info_path(f), reads_policy))
+            except (ValueError, SyntaxError):
+                pass
+        ccp2_run_info.write_tsv(os.path.join(run_info_dir, 'checksums.tsv'),
+                                ['role', 'path', 'size', 'mtime', 'md5'],
+                                ccp2_run_info.checksum_rows(cs, os.path.join(run_info_top,
+                                                            'run_info', 'checksum_cache.json')))
+
+    def run_info_at_exit():
+        try:
+            states = ccp2_run_info.derived_file_states(Dir('#'))
+            ccp2_run_info.write_tsv(os.path.join(run_info_dir, 'targets.tsv'),
+                                    ['target', 'state'], states)
+            with open(os.path.join(run_info_dir, 'targets_rebuilt.txt'), 'w') as fh:
+                for t, st in states:
+                    if st == 'executed':
+                        fh.write(t + '\n')
+            if run_info_mode == 'build':
+                ccp2_run_info.update_targets_provenance(
+                    os.path.join(run_info_top, 'run_info', 'targets_provenance.tsv'),
+                    states, run_info_id, ccp2_run_info.iso_time())
+                ccp2_run_info.write_json(run_info_last, run_info_params)
+        except Exception as e:
+            print('Warning: run_info: cannot record the built targets: ' + str(e))
+    atexit.register(run_info_at_exit)

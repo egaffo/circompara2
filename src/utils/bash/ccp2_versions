@@ -1,0 +1,107 @@
+#!/bin/bash
+## Record the versions of the tools and packages CirComPara2 uses, as found
+## on PATH (run it in the environment set by the circompara wrapper).
+## Usage: ccp2_versions [outdir]
+## Writes <outdir>/tool_versions.tsv (tool, version, path),
+## <outdir>/python_packages.txt (pip freeze) and <outdir>/R_packages.tsv;
+## without outdir the tool table goes to stdout.
+## A tool that is missing or does not answer is recorded as "not found" or
+## "unknown" (with the md5 of the executable): this script never fails.
+
+outdir=$1
+TO="timeout 60"
+## version-like token: 2.1.0, v2.29.2, 0.7.15-r1140, 2.6.1e, 20200922
+VRE='(v?[0-9]+(\.[0-9]+)+[a-z0-9.-]*|[0-9]{8})'
+
+row () { printf '%s\t%s\t%s\n' "$1" "${2:-unknown}" "${3:--}"; }
+
+## ver NAME LINE_REGEX COMMAND...: first version token after LINE_REGEX in
+## the output of COMMAND (LINE_REGEX '^': first token of a line). The path
+## recorded is the one of COMMAND, or of $EXE_PATH if set.
+ver () {
+    local name=$1 line_re=$2; shift 2
+    local path out
+    path=$(command -v "$1" 2>/dev/null) || { row "$name" "not found"; return; }
+    path=$(readlink -f "${EXE_PATH:-$path}")
+    out=$($TO "$@" 2>&1 < /dev/null | grep -oE -- "${line_re}[^0-9]*${VRE}" | head -1 | \
+          grep -oE -- "$VRE" | head -1)
+    [ -n "$out" ] || out="unknown (md5 $(md5sum < "$path" | cut -c1-32))"
+    row "$name" "$out" "$path"
+}
+
+## from_path NAME EXE: version taken from the install directory name
+## (tools without a version option, e.g. tools/segemehl-0.3.4/segemehl.x)
+from_path () {
+    local name=$1 path v
+    path=$(command -v "$2" 2>/dev/null) || { row "$name" "not found"; return; }
+    path=$(readlink -f "$path")
+    v=$(dirname "$path" | sed -nE 's#.*-([0-9]+(\.[0-9]+)+[a-z]?)[^/]*$#\1#p')
+    [ -n "$v" ] && v="$v (install dir)" || v="unknown (md5 $(md5sum < "$path" | cut -c1-32))"
+    row "$name" "$v" "$path"
+}
+
+tools () {
+    printf 'tool\tversion\tpath\n'
+    ver hisat2        'version'        hisat2 --version
+    ver STAR          '^'              STAR --version
+    ver bwa           '^Version'       bwa
+    from_path segemehl                 segemehl.x
+    from_path "haarz (testrealign)"    haarz.x
+    ver bowtie2       'version'        bowtie2 --version
+    ver bowtie        'version'        bowtie --version
+    ver tophat2       'TopHat'         tophat2 --version
+    ver samtools      '^samtools'      samtools --version
+    ver bedtools      'bedtools'       bedtools --version
+    ver stringtie     '^'              stringtie --version
+    ver cufflinks     'cufflinks v'    cufflinks
+    from_path gffread                  gffread
+    ver fastqc        'FastQC'         fastqc --version
+    ver CIRCexplorer2 '^'              CIRCexplorer2 --version
+    ver DCC           '^'              DCC --version
+    ver find_circ     'version'        find_circ.py --version
+    if command -v CIRI.pl > /dev/null 2>&1; then
+        EXE_PATH=$(command -v CIRI.pl) ver CIRI2 'Version' perl "$(command -v CIRI.pl)" --help
+    else
+        row CIRI2 "not found"
+    fi
+    from_path circRNA_finder           postProcessStarAlignment.pl
+    from_path gtfToGenePred            gtfToGenePred
+    ver "GNU parallel" 'GNU parallel'  parallel --version
+    if [ -n "$TRIMMOMATIC" ] && [ -f "$TRIMMOMATIC" ]; then
+        local v; v=$($TO java -jar "$TRIMMOMATIC" -version 2>&1 | grep -m1 -oE -- "$VRE")
+        row Trimmomatic "$v" "$(readlink -f "$TRIMMOMATIC")"
+    else
+        ver Trimmomatic '^'            trimmomatic -version
+    fi
+    ver java          'version'        java -version
+    ver perl          '^'              perl -e 'print $^V'
+    ver python        'Python'         python --version
+    ver HTSeq         '^'              python -c 'import HTSeq; print(HTSeq.__version__)'
+    ver pysam         '^'              python -c 'import pysam; print(pysam.__version__)'
+    ver scons         'engine: v'      scons --version
+    ver R             'version'        Rscript --version
+    ## ccp2tools commit stamp written by the installer
+    local stamp
+    stamp=$($TO Rscript -e 'cat(system.file("ccp2tools_commit.txt", package = "ccp2tools"))' 2>/dev/null)
+    if [ -n "$stamp" ] && [ -f "$stamp" ]; then
+        row "ccp2tools (commit)" "$(head -1 "$stamp" | tr '\t' ' ')" "$stamp"
+    else
+        row "ccp2tools (commit)" "unknown"
+    fi
+    row "operating system" "$( (. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME") || uname -s) $(uname -r) $(uname -m)"
+}
+
+if [ -z "$outdir" ]; then
+    tools
+    exit 0
+fi
+
+mkdir -p "$outdir"
+tools > "$outdir/tool_versions.tsv" 2> /dev/null
+$TO python -m pip freeze --all > "$outdir/python_packages.txt" 2> /dev/null || \
+    echo "unknown (pip freeze failed)" >> "$outdir/python_packages.txt"
+$TO Rscript -e 'ip <- installed.packages();
+    write.table(ip[, c("Package", "Version", "LibPath")], sep = "\t",
+                quote = FALSE, row.names = FALSE)' > "$outdir/R_packages.tsv" 2> /dev/null || \
+    echo "unknown (Rscript failed)" >> "$outdir/R_packages.tsv"
+exit 0

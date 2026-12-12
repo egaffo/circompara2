@@ -576,6 +576,8 @@ circ_aln_dict = {'SEGEMEHL_MAP' : segemap,
                 }
 
 results_dict = {'CIRC_METHODS': circ_met_dict,
-                'CIRC_ALIGNERS':circ_aln_dict
+                'CIRC_ALIGNERS':circ_aln_dict,
+                ## as resolved for this sample (recorded in run_info/)
+                'CIRC_MAPPING': dict((k, sorted(v)) for k, v in env['CIRC_MAPPING'].items())
                }
 Return('results results_dict')
