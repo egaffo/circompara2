@@ -59,5 +59,9 @@ chk  se_R        'bedtools coverage -counts -sorted -S'     'linear counts on se
 chk  pe_RF_eq    'fastq_rev_comp.py'                        "'--rna-strandness=RF' recognized"
 chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for unstranded data'
 
+## gene/intron annotation (D2): gene spans from gtf_gene_spans.py, not 'grep -w gene'
+chk  pe_unstranded 'gtf_gene_spans.py -m genes .* > .*genes.gtf'  'gene spans by gtf_gene_spans.py'
+nchk pe_unstranded 'grep -w gene '                                 'no grep for gene records'
+
 echo "outputs in $outdir"
 exit $fail

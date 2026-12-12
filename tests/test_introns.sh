@@ -22,10 +22,12 @@ case "$strands" in
     *.*|"") echo "FAIL: merged exons have no strand in column 6 ($strands)"; exit 1;;
 esac
 
-bedtools subtract -s -a <(grep -w gene "$GTF") -b "$tmp/merged_exons.bed" \
+## gene spans as in collect_circrnas.py
+python2 src/utils/python/gtf_gene_spans.py -m genes "$GTF" > "$tmp/genes.gtf"
+bedtools subtract -s -a "$tmp/genes.gtf" -b "$tmp/merged_exons.bed" \
     > "$tmp/introns.gtf"
 
-gene_bp=$(grep -w gene "$GTF" | awk '{s+=$5-$4+1} END{print s}')
+gene_bp=$(awk '{s+=$5-$4+1} END{print s}' "$tmp/genes.gtf")
 intron_bp=$(awk '{s+=$5-$4+1} END{print s}' "$tmp/introns.gtf")
 
 if [ "$intron_bp" -ge "$gene_bp" ]; then

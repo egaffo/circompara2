@@ -100,7 +100,7 @@ circ_gtf = env.Command(circ_gtf_target, circ_gtf_sources, circ_gtf_cmd)
 #                             counts_cmd)
 
 ## compute gene introns
-merge_exons_cmd = '''grep -w exon ${SOURCES[0]} | '''\
+merge_exons_cmd = '''set -o pipefail; grep -w exon ${SOURCES[0]} | '''\
                   '''sort -k1,1 -k4,4n | '''\
                   '''bedtools merge -s -c 7 -o distinct -i stdin | '''\
                   '''sed -r 's/([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)/'''\
@@ -109,17 +109,24 @@ merge_exons = env.Command('merged_exons.bed',
                           [env['GTF']], 
                           merge_exons_cmd)
 
-introns_cmd = '''bedtools subtract -s -a <( grep -w gene ${SOURCES[0]} ) '''\
+## gene spans: the GTF 'gene' records or, for genes without one (e.g.
+## GENCODE subsets, UCSC/RefSeq/StringTie GTFs), the span of their
+## transcripts and exons. Attributes are made uniform (gene_id, gene_name,
+## gene_biotype, the latter also from GENCODE's gene_type)
+genes = env.Command('genes.gtf',
+                    [env['GTF']],
+                    'gtf_gene_spans.py -m genes ${SOURCES[0]} > $TARGET')
+
+introns_cmd = '''set -o pipefail; '''\
+              '''bedtools subtract -s -a ${SOURCES[0]} '''\
               '''-b ${SOURCES[1]} | sed 's/\\tgene\\t/\\tintron\\t/' > $TARGET'''
 introns = env.Command('introns.gtf',
-                      [[env['GTF'], merge_exons]],
+                      [genes, merge_exons],
                       introns_cmd)
 
-## compute genes' exon-intron chain 
-exon_intron_annotation_cmd = '''cat <( grep -w exon ${SOURCES[0]} ) ${SOURCES[1]} | '''\
-                             '''sed -r 's/(.+)gene_id "([^"]+)".*gene_name '''\
-                             '''"([^"]+)".*gene_biotype "([^"]+)".*/\\1gene_id '''\
-                             '''"\\2"; gene_name "\\3"; gene_biotype "\\4";/' | '''\
+## compute genes' exon-intron chain (exons with the same uniform attributes)
+exon_intron_annotation_cmd = '''set -o pipefail; '''\
+                             '''{ gtf_gene_spans.py -m exons ${SOURCES[0]} && cat ${SOURCES[1]}; } | '''\
                              '''sort | uniq | '''\
                              '''sort -k1,1 -k4,4n | gzip -c > $TARGET'''
 exon_intron_annotation = env.Command('exon_intron_sorted.gtf.gz',
