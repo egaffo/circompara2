@@ -120,6 +120,13 @@ n=$(ls run_info | wc -l)
 CCP2_RUN_INFO=0 "$wrapper" -n > /dev/null 2>&1
 check "no run_info for -h and CCP2_RUN_INFO=0" "[ $(ls run_info | wc -l) -eq $n ]"
 
+## 5b. help works in a directory without vars.py and meta.csv
+mkdir -p emptydir
+( cd emptydir && "$wrapper" -h > ../outh.txt 2>&1 )
+check "help without meta.csv: exit 0" "[ $? -eq 0 ]"
+check "help lists the parameters" "grep -q '^META:' outh.txt && grep -q '^PE_AS_SE:' outh.txt"
+check "help writes no run_info" "[ ! -e emptydir/run_info ]"
+
 ## 6. a user ID without a name (e.g. docker run -u 1234): coreutils' id -un
 ## prints the number and fails; invocation.tsv must keep one 'user' line
 mkdir -p stubbin

@@ -312,6 +312,10 @@ vars.Add('CCP_COUNTS',
 env = Environment(ENV=os.environ, SHELL = '/bin/bash',
                   variables=vars)
 Help(vars.GenerateHelpText(env))
+## -h prints only the parameters: stop here, so that the help works in any
+## directory (e.g. without meta.csv, as 'docker run IMAGE -h')
+if GetOption('help'):
+    Return()
 unknown = vars.UnknownVariables()
 if unknown:
     print "Run sample: unknown variables", unknown.keys()
