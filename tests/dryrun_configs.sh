@@ -194,5 +194,10 @@ else
     echo "FAIL pas_se: commands differ from se_unstranded"; fail=1
 fi
 
+## reproducible output order of HISAT2 with several threads (phase 04)
+chk  pe_unstranded '^set -o pipefail && cd .* && hisat2 .* -p 4 --reorder -1 ' 'HISAT2 PE --reorder'
+chk  se_unstranded '^set -o pipefail && cd .* && hisat2 .* -p 4 --reorder -U ' 'HISAT2 SE --reorder'
+chk  pas           'hisat2 .* --reorder -U .*pe_as_se.fq.gz'                   'HISAT2 PE_AS_SE --reorder'
+
 echo "outputs in $outdir"
 exit $fail

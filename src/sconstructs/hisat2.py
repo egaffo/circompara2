@@ -63,7 +63,13 @@ except NameError:
  
 hisat2_out_dir = 'hisat2_out'
 chdir_working_cmd = '''cd ''' + os.path.join(Dir('.').abspath, hisat2_out_dir)
-hisat2_cmd = '''hisat2 -x $HISAT2_INDEX $HISAT2_PARAMS $(-p $CPUS $) '''
+## --reorder: write the reads in input order. With several threads HISAT2
+## otherwise writes them in a varying order, so the unaligned reads given to
+## the circRNA methods change order between identical runs, and aligners that
+## break ties by read order (BWA) can place multi-mapping reads differently.
+## It changes the order only, not the alignments: kept with -p out of the
+## command signature, so existing results are not rebuilt for it.
+hisat2_cmd = '''hisat2 -x $HISAT2_INDEX $HISAT2_PARAMS $(-p $CPUS --reorder $) '''
 
 hisat2_targets_postfixes = [env['SAMPLE'] + '_hisat2.bam',
                             env['SAMPLE'] + '_hisat2.log']
