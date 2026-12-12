@@ -39,7 +39,11 @@ if len(env['READS']) == 2:
 bwa_target = os.path.join(out_dir, env['SAMPLE'] + '_bwa.sam.gz')
 
 ## Map the reads
-bwa_cmd = 'set -o pipefail; bwa mem $(-t $CPUS $) $BWA_PARAMS $BWA_INDEX' +\
+## -K: fixed batch size (bases). BWA-MEM otherwise reads 10M bases per thread
+## per batch, and the batch content changes paired-end insert size estimates
+## and tie breaking, so results would depend on CPUS ("-K ... for
+## reproducibility", bwa mem usage). A -K in BWA_PARAMS overrides it.
+bwa_cmd = 'set -o pipefail; bwa mem $(-t $CPUS $) -K 100000000 $BWA_PARAMS $BWA_INDEX' +\
           ' ' + read_bwa_par + ' | gzip -c > ${TARGETS[0]}'
 
 ## Run the commands

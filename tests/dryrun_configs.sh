@@ -198,6 +198,8 @@ fi
 chk  pe_unstranded '^set -o pipefail && cd .* && hisat2 .* -p 4 --reorder -1 ' 'HISAT2 PE --reorder'
 chk  se_unstranded '^set -o pipefail && cd .* && hisat2 .* -p 4 --reorder -U ' 'HISAT2 SE --reorder'
 chk  pas           'hisat2 .* --reorder -U .*pe_as_se.fq.gz'                   'HISAT2 PE_AS_SE --reorder'
+## BWA-MEM results independent of CPUS
+chk  pe_unstranded 'bwa mem -t 4 -K 100000000 -T 19 ' 'BWA-MEM fixed batch size'
 
 echo "outputs in $outdir"
 exit $fail
