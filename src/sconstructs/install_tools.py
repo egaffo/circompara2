@@ -1,7 +1,12 @@
 import os, sys
 
 def SymLink(target, source, env):
-    os.symlink(os.path.abspath(str(source[0])), os.path.abspath(str(target[0])))
+    ## replace a link left by a previous (possibly failed) installation run,
+    ## as 'ln -sf' does: os.symlink() fails if the link already exists
+    link = os.path.abspath(str(target[0]))
+    if os.path.islink(link):
+        os.remove(link)
+    os.symlink(os.path.abspath(str(source[0])), link)
 
 env = Environment(ENV=os.environ, SHELL = '/bin/bash')
 tools_dir = os.path.join(env['ENV']['CIRCOMPARA_HOME'], 'tools')
