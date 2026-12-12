@@ -72,6 +72,7 @@ run pas_bp_circular analysis    0 "PE_AS_SE=True" "BYPASS=circular"
 run pas_bp_linear   analysis    0 "PE_AS_SE=True" "BYPASS=linear"
 run pas_bp_linmap   analysis    0 "PE_AS_SE=True" "BYPASS=linear,linmap" "PREPROCESSOR=trimmomatic"
 run pas_linmaps     analysis    0 "PE_AS_SE=True" "BYPASS=linmap" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
+run pas_sp          analysis    0 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--sp 2,1"
 run pas_bad_value   analysis    1 "PE_AS_SE=yes"
 run pas_R_on_pe     analysis    1 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--rna-strandness R"
 run pas_mixed_RF    analysis    1 "PE_AS_SE=True" "META=meta_mixed.csv" "HISAT2_EXTRA_PARAMS=--rna-strandness RF"
@@ -129,6 +130,11 @@ chk  pas            "$pas -1 [^ ]*reads/readsA_1.fastq.gz -2 [^ ]*reads/readsA_2
 nchk pas            "$pas --revcomp-mate"  'unstranded: no reverse complement'
 chk  pas            'hisat2 .* -U [^ ]*sample_A.pe_as_se.fq.gz --un-gz [^ ]*sample_A_unmapped.fastq.gz' 'HISAT2 single-end on the stream'
 nchk pas            'hisat2 .* -1 '        'no paired-end HISAT2'
+chk  pas            'hisat2 .* --no-softclip .* -U '  'HISAT2 without soft clipping'
+nchk pe_unstranded  '--no-softclip'        'option off: HISAT2 soft clipping as before'
+nchk pas_mixed      'hisat2 .*--no-softclip.* -U [^ ]*/reads/readsA_1.fastq.gz' 'mixed: single-end sample soft clipping as before'
+chk  pas_sp         'hisat2 .* --sp 2,1 .* -U '  'user soft clipping penalty kept'
+nchk pas_sp         '--no-softclip'        'user soft clipping penalty: no --no-softclip'
 nchk pas            'samtools fastq -f 12' 'unaligned reads from --un-gz, not samtools fastq'
 chk  pas            "trim_read_header.py -m -s '.' -f samples/sample_A/processings/hisat2_out/sample_A_unmapped.fastq.gz | gzip" 'mate number -> ID suffix for the circRNA stream'
 nchk pas            'fastq_rev_comp.py'    'no further reverse complement'

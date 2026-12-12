@@ -211,6 +211,14 @@ if not 'linmap' in env['BYPASS']:
     env_hisat2.AppendUnique(HISAT2_PARAMS = ['--dta', '--dta-cufflinks', '--rg-id',
                                              env['SAMPLE'], '--no-discordant', 
                                              '--no-mixed'])
+    if pe_as_se and not any([p in ('--sp', '--no-softclip') or p.startswith('--sp=') \
+                             for p in env_hisat2['HISAT2_PARAMS']]):
+        ## PE_AS_SE: without the mate, a read crossing a backsplice junction
+        ## by a few bases is aligned linearly with a soft clip, and never
+        ## reaches the circRNA methods (in paired-end mode its pair is
+        ## discordant and stays unaligned). Unless the user sets the soft
+        ## clipping (--sp), HISAT2 does not soft clip these reads.
+        env_hisat2.AppendUnique(HISAT2_PARAMS = ['--no-softclip'])
     env_hisat2['READS'] = clean_reads
     mappings    = env.SConscript(os.path.join(build_dir, mapping), 
                                  variant_dir = build_dir, src_dir = SRC_DIR, 
