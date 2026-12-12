@@ -93,8 +93,12 @@ if env['ENV']['VIRTUAL_ENV']:
     CIRCEXPLORER2_target = [os.path.join(env['ENV']['VIRTUAL_ENV'], 'bin', 'CIRCexplorer2')]#, 
 else:
     CIRCEXPLORER2_target = [os.path.join(tools_dir, 'bin', 'CIRCexplorer2')]#, 
-CIRCEXPLORER2 = env.Command(CIRCEXPLORER2_target, [pip, HTSeq, PYSAM],
-                           ['pip install ' + SET_PIP_USER + ' circexplorer2==2.3.8']) #--ignore-installed not added because it will install pysam > v0.15.4 that does not support reading gzip'd files
+## pybedtools (a CIRCexplorer2 dependency) must be pinned: pip otherwise
+## picks the latest release, which needs setuptools>=61 and Cython>=3 to
+## build and these do not exist for Python 2.7. v0.8.2 is the version used
+## by working CirComPara2 installations.
+CIRCEXPLORER2 = env.Command(CIRCEXPLORER2_target, [pip, HTSeq, PYSAM, cython],
+                           ['pip install ' + SET_PIP_USER + ' pybedtools==0.8.2 circexplorer2==2.3.8']) #--ignore-installed not added because it will install pysam > v0.15.4 that does not support reading gzip'd files
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), CIRCEXPLORER2[0], SymLink)
 
 # DCC
