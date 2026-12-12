@@ -196,16 +196,23 @@ HTSLIB = env.Command(HTSLIB_target,
 # SEGEMEHL
 SEGEMEHL_tar = 'segemehl-0.3.4.tar.gz'
 SEGEMEHL_dir = os.path.join(tools_dir, 'segemehl-0.3.4')
-SEGEMEHL_link = 'http://www.bioinf.uni-leipzig.de/Software/segemehl/downloads/' + SEGEMEHL_tar
+## The original URL (www.bioinf.uni-leipzig.de/Software/segemehl/downloads/)
+## now redirects to legacy.bioinf.uni-leipzig.de, whose TLS certificate does
+## not match the host name, so wget fails. The Galaxy depot keeps the source
+## archives of Bioconda recipes; the archive is byte-identical to the
+## original one (same SHA-256).
+SEGEMEHL_link = 'https://depot.galaxyproject.org/software/segemehl/segemehl_0.3.4_src_all.tar.gz'
+SEGEMEHL_sha256 = 'e4336f03d0d15126dbb1c6368c7e80421b0c7354f4a6b492d54d7d14cf5a7f51'
 SEGEMEHL_target = [os.path.join(tools_dir, SEGEMEHL_tar),
                    os.path.join(SEGEMEHL_dir, 'segemehl.x'),
                    os.path.join(SEGEMEHL_dir, 'haarz.x')]
 
 env.PrependENVPath('PKG_CONFIG_PATH',
                    os.path.dirname(HTSLIB[1].abspath))
-SEGEMEHL = env.Command(SEGEMEHL_target, 
-                       HTSLIB, 
+SEGEMEHL = env.Command(SEGEMEHL_target,
+                       HTSLIB,
                        ['wget -O $TARGET  ' + SEGEMEHL_link,
+                       'echo "' + SEGEMEHL_sha256 + '  ${TARGETS[0]}" | sha256sum -c -',
                        'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}',
                        'cd ${TARGETS[1].dir} && make all',
                        'cd ' + Dir('.').abspath])
