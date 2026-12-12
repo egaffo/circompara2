@@ -78,9 +78,13 @@ if "GENEPRED" in env['INDEXES'].split(","):
                                                                '${SOURCES[0].filebase}.genePred.wgn']]
         genePred = env.Command(genePred_targets, File(env['ANNOTATION']),
                                ['gtfToGenePred -infoOut=${TARGETS[0]} ${SOURCES[0]} ${TARGETS[1]}',
-                                'cut -f9 ${TARGETS[0]} | grep -v geneName | '\
-                                'paste - ${TARGETS[1]} | sed "s_^\\t\([^\\t]*\)\\t\(.*\)_\\1\\t\\1\\t\\2_" '\
-                                '> ${TARGETS[2]}']
+                                ## prepend the gene ID of each transcript (by
+                                ## transcript ID; the transcript ID if no gene ID).
+                                ## Same command in check_indexes.py
+                                "awk -F'\\t' 'NR == FNR {if ($$1 !~ /^#/) "\
+                                "g[$$1] = ($$2 != \"\" ? $$2 : $$1); next} "\
+                                "{print (($$1 in g) ? g[$$1] : $$1) \"\\t\" $$0}' "\
+                                "${TARGETS[0]} ${TARGETS[1]} > ${TARGETS[2]}"]
                               )
         lines.append(Value('GENEPRED="' + File(genePred[2]).abspath + '"'))
         lines.append(Value('ANNOTATION="' + File(env['ANNOTATION']).abspath + '"'))
