@@ -237,15 +237,20 @@ if len(env['CIRC_MAPPING']['SE']) > 0:
     ## we can concatenate gzipped files, no need to decompress
     cat_cmd = 'cat ${SOURCES} '
     
-    if env['FIX_READ_HEADER']:
+    if env['FIX_READ_HEADER'] or len(env['READS_SE']) > 1:
         ## trim FASTQ header to the first white space, so
         ## that only the read ids are kept in FASTQ headers.
         ## This prevents errors in downstream read processing.
         ## Recommended for SRA read datasets, which usually
         ## report read length and other info in FASTQ header.
         ## Plus, append suffix to read ids in order to discriminate
-        ## mate reads after concatenation.
-        cat_cmd = '''trim_read_header.py -s '\\' -f ${SOURCES[0]} '''
+        ## mate reads after concatenation: this is done also with
+        ## FIX_READ_HEADER=False (header otherwise kept), because the
+        ## two mates of a pair have the same read id (samtools fastq -n)
+        ## and duplicated ids in one FASTQ confuse the circRNA methods.
+        keep_header = '' if env['FIX_READ_HEADER'] else '-k '
+        cat_cmd = '''trim_read_header.py ''' + keep_header +\
+                  '''-s '\\' -f ${SOURCES[0]} '''
 
         if len(env['READS_SE']) > 1:
             cat_cmd = cat_cmd + '''-r ${SOURCES[1]} '''

@@ -1,6 +1,6 @@
 #!/usr/bin/env python2
 
-import os, sys, argparse, gzip
+import os, re, sys, argparse, gzip
 from collections import namedtuple
 
 def fq_blocks(lines):
@@ -24,7 +24,7 @@ def fq_blocks(lines):
     except StopIteration:
         pass
 
-def output_fixed(filename, suffix):
+def output_fixed(filename, suffix, keep_description = False):
 
     ## handle compressed files 
     if filename.endswith('.gz'):
@@ -36,7 +36,14 @@ def output_fixed(filename, suffix):
     
     for fq in fq_blocks(f):
         
-        print fq.name.split(" ")[0] + suffix
+        if keep_description:
+            ## append the suffix to the read ID (up to the first white
+            ## space) and keep the rest of the header unchanged
+            parts = re.split(r'(\s)', fq.name, 1)
+            parts[0] = parts[0] + suffix
+            print ''.join(parts)
+        else:
+            print fq.name.split(" ")[0] + suffix
         print fq.seq
         print fq.plus
         print fq.qual
@@ -61,6 +68,11 @@ if __name__ == '__main__':
                         help = 'Suffix to append to read ID. '\
                                'When paired-end reads, the string is '\
                                'prepended to the default "1" and "2" suffixes')
+    parser.add_argument('-k', '--keep-description', action = 'store_true',
+                        dest = 'keep_description',
+                        help = 'Do not trim the read header: only append '\
+                               'the suffix to the read ID (the text before '\
+                               'the first white space)')
     args = parser.parse_args()
 
     suffix = args.suffix
@@ -68,9 +80,9 @@ if __name__ == '__main__':
     if args.mate2:
         suffix = args.suffix + '1'
     
-    output_fixed(args.mate1, suffix)
+    output_fixed(args.mate1, suffix, args.keep_description)
 
     if args.mate2:
         suffix = args.suffix + '2'
-        output_fixed(args.mate2, suffix)
+        output_fixed(args.mate2, suffix, args.keep_description)
 

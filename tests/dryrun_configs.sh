@@ -44,6 +44,8 @@ run bypass_linear   analysis    0 "BYPASS=linear"
 run transcriptome   analysis    0 "TOGGLE_TRANSCRIPTOME_RECONSTRUCTION=True"
 run trimmomatic     analysis    0 "PREPROCESSOR=trimmomatic"
 run typo_method     analysis    1 "CIRCRNA_METHODS=ciri,cirri"
+run pe_nofixheader  analysis    0 "FIX_READ_HEADER=False"
+run se_nofixheader  analysis_se 0 "FIX_READ_HEADER=False"
 
 ## strand parameters that must hold
 chk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "ok   $1: $3"; else echo "FAIL $1: $3"; fail=1; fi; }
@@ -62,6 +64,11 @@ chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for 
 ## gene/intron annotation (D2): gene spans from gtf_gene_spans.py, not 'grep -w gene'
 chk  pe_unstranded 'gtf_gene_spans.py -m genes .* > .*genes.gtf'  'gene spans by gtf_gene_spans.py'
 nchk pe_unstranded 'grep -w gene '                                 'no grep for gene records'
+
+## D6: mates get distinct IDs in the SE stream also with FIX_READ_HEADER=False
+chk  pe_nofixheader "trim_read_header.py -k -s '.' -f .*unmapped_1.fastq.gz -r .*unmapped_2.fastq.gz" 'PE mate IDs made unique, header kept'
+chk  pe_unstranded  "trim_read_header.py -s '.' -f .*unmapped_1.fastq.gz -r "                         'PE header trimmed by default'
+nchk se_nofixheader 'trim_read_header.py'                                                              'SE reads concatenated as they are'
 
 echo "outputs in $outdir"
 exit $fail
