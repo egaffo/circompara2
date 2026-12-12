@@ -346,6 +346,28 @@ env['ENV']['R_LIBS'] = os.path.join(tools_dir, "R_libs")
 R_libs_targets = [os.path.join(tools_dir, 'R_libs', 'data.table', 'R', 'data.table')]
 R_libs = env.Command(R_libs_targets, [], 'install_R_libs.R')
 
+# ccp2tools R package (linear fragment counts on the backsplice ends), with
+# its CRAN/Bioconductor dependencies, from a pinned commit. The source can be
+# changed with the environment variables CCP2TOOLS_GIT (git URL or path of a
+# local clone) and CCP2TOOLS_COMMIT (commit, tag or branch). A new commit
+# re-installs the package.
+CCP2TOOLS_GIT = os.environ.get('CCP2TOOLS_GIT',
+                               'https://github.com/egaffo/ccp2tools.git')
+CCP2TOOLS_COMMIT = os.environ.get('CCP2TOOLS_COMMIT',
+                                  '6b0a3bdf8cefc3972cdc4aa6dc325480a484c0c2')
+CCP2TOOLS_src = os.path.join(tools_dir, 'ccp2tools_src')
+CCP2TOOLS_target = [os.path.join(tools_dir, 'R_libs', 'ccp2tools',
+                                 'ccp2tools_commit.txt')]
+CCP2TOOLS_cmd = ' && '.join(['rm -rf ' + CCP2TOOLS_src,
+                             'git clone -q ' + CCP2TOOLS_GIT + ' ' + CCP2TOOLS_src,
+                             'git -C ' + CCP2TOOLS_src + ' checkout -q ' + CCP2TOOLS_COMMIT,
+                             'install_ccp2tools.R ' + CCP2TOOLS_src,
+                             '( git -C ' + CCP2TOOLS_src + ' rev-parse HEAD; '\
+                             'echo ' + CCP2TOOLS_GIT + ' ) > $TARGET'])
+CCP2TOOLS = env.Command(CCP2TOOLS_target, [R_libs], CCP2TOOLS_cmd)
+## re-install when the source or the commit change
+env.Depends(CCP2TOOLS, env.Value(CCP2TOOLS_GIT + '@' + CCP2TOOLS_COMMIT))
+
 # BOWTIE v1
 # v1.2.1.1, v1.2.1, and v1.2 do not work!
 #BOWTIE1_zip = 'bowtie-1.2.1.1-linux-x86_64.zip'
