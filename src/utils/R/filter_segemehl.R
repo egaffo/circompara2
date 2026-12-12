@@ -73,8 +73,12 @@ if(length(split.qual.par) > 1){
 # score is the alignment score of the respective alignment. The type is either
 # 'R' (in case of a regular, collinear split), 'C' (circular split) or 'B' (backsplice)
 
-sege_circ <- fread(cmd = paste0('grep ";B\\|C;" ', input),
-                   header = F, skip = 1)
+## The track line is removed explicitly. Before 2026-12 this read the grep
+## output with skip = 1: the grep had already dropped the track line, so
+## the first backsplice record was lost (a different one in each run, as
+## segemehl's multithreaded output order varies).
+sege_circ <- fread(cmd = paste0('grep -v "^track" ', input, ' | grep ";B\\|C;" || true'),
+                   header = F)
 
 # Add backspliced reads from the transplice file (backsplices > 20000 bp length)
 trns.fields <- c("chr","pos","strand","start.in.read","align.length","algin.edist","score")
@@ -110,15 +114,22 @@ trns.bks.reads <-
               use.names = T)[, .(V1 = chr, V2 = start, V3 = end,
                                             V5 = score, V6 = strand, read.name)]
 
-splicesites.bed <- data.table()
-reads_output.dt <- data.table()
+## empty, typed tables: written as they are when no backsplice is found
+## (before 2026-12 the script stopped with an error then)
+splicesites.bed <- data.table(chr = character(), left = integer(),
+                              right = integer(), n = integer(),
+                              map.qual = numeric(), strand = character(),
+                              score = integer())
+reads_output.dt <- data.table(chr = character(), left = integer(),
+                              right = integer(), read.name = character(),
+                              map.qual = numeric(), strand = character())
 
 if(qual.func == "any"){
     sege_circ <- sege_circ[V5 >= minqual]
     trns.bks.reads <- trns.bks.reads[V5 >= minqual]
 }
 
-if(nrow(sege_circ) > 0){
+if(NROW(sege_circ) > 0){
 
     if(arguments$keep_mates){
         sege_circ[, c("read.group", "type", "read.name",
