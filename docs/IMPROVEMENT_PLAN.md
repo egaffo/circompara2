@@ -130,13 +130,15 @@ updates); Bioconductor packages float within release 3.23; the image is not
 published (see `docs/FAIR_CHECKLIST.md`); the `docker` CI workflow needs the
 pinned ccp2tools commit on GitHub.
 
-CIRCRNA method note **[Verified]**: CIRI2 with `-T > 1` splits the SAM file
-by size among threads and lists a few reads twice at the chunk borders, so
-its own `#junction_reads` column depends on the thread number and even on the
-length of the SAM header (paths in `@PG`): e.g. 86 (native) vs 85 (Docker)
-for HIPK3:29741-30839 in SE sample_B, 83 with `-T 1`; the unique read IDs
-are the same (83). CirComPara2 counts unique read IDs, so its tables are not
-affected. Users reading CIRI2's raw output should know.
+CIRI2 note **[Verified]**: CIRI2 with `-T > 1` splits the SAM file by size
+among threads; reads at the chunk borders can be listed twice or lost. Until
+46395fe the SAM kept BWA's `@PG` line (absolute paths), so the chunk borders
+and CIRI2's results depended on the project path: native vs Docker runs gave
+86 vs 85 junction reads for HIPK3:29741-30839 in SE sample_B (83 unique reads
+in both; 83 with `-T 1`), and a read of sample_D was found only in the Docker
+run. The `@PG` line is now removed (native and Docker inputs byte-identical,
+identical results). Still open: CIRI2 results depend on `CPUS` (`-T`); use
+`-T 1` if exact independence from the thread number matters (slower).
 
 ## 6. FAIR
 
