@@ -17,11 +17,15 @@ run () {
     local label=$1 ds=$2 expect=$3; shift 3
     local work; work=$(mktemp -d)
     cp -rL "$repo/test_circompara/." "$work/"
+    ## forget the build state of earlier runs in the copied test dirs (if any),
+    ## so every command of the configuration is listed
+    rm -f "$work"/*/.sconsign.dblite
     ( cd "$work/$ds" && \
       CIRCOMPARA_HOME="$repo" scons -n -f "$repo/src/sconstructs/main.py" "$@" \
       > "$outdir/$label.log" 2>&1 )
     local rc=$?
-    grep -v '^scons:' "$outdir/$label.log" | sort > "$outdir/$label.txt"
+    ## temporary work dir path made constant, so configurations can be diffed
+    grep -v '^scons:' "$outdir/$label.log" | sed "s#$work#WORK#g" | sort > "$outdir/$label.txt"
     if [ "$rc" -ne "$expect" ]; then
         echo "FAIL $label: exit $rc (expected $expect)"; tail -5 "$outdir/$label.log"; fail=1
     else
@@ -49,6 +53,7 @@ run se_nofixheader  analysis_se 0 "FIX_READ_HEADER=False"
 run pe_RF_unstrcircs analysis   0 "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "UNSTRANDED_CIRCS=True"
 run lin_dcc         analysis    0 "LIN_COUNTER=dcc"
 run lin_typo        analysis    1 "LIN_COUNTER=bedtools"
+run bypass_lin_linmap analysis  0 "BYPASS=linear,linmap"
 
 ## strand parameters that must hold
 chk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "ok   $1: $3"; else echo "FAIL $1: $3"; fail=1; fi; }
@@ -94,6 +99,8 @@ for cfg in pe_unstranded se_R pe_RF; do
     nchk $cfg 'parallel --pipepart'       'no chunked input for bedtools -sorted'
     chk  $cfg 'ccp_circrna_expression.R -c .* -l .*circrna_analyze/bks_lin_frag_counts.csv.list.txt' 'ccp_bks_linexp.csv made from bks_lin_frag_counts.csv'
 done
+
+chk  bypass_lin_linmap "trim_read_header.py -s '.' -f [^ ]*reads/readsA_1.fastq.gz -r [^ ]*reads/readsA_2.fastq.gz" 'BYPASS=linear,linmap without LINMAPS: circRNAs on the input reads'
 
 echo "outputs in $outdir"
 exit $fail

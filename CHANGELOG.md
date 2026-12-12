@@ -43,6 +43,11 @@ All notable changes to CirComPara2 are documented here. The format follows
   distinct mate IDs with `FIX_READ_HEADER=False`, `set -o pipefail` in
   command pipes, installer fail-fast and download fixes.
 
+- `BYPASS=linear,linmap` without `LINMAPS` crashed while reading the build
+  graph (`'collections.defaultdict' object has no attribute 'abspath'`): a
+  sample without pre-computed alignments got the LINMAPS dict of all the
+  samples.
+
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,
   `chr_len.genome`, `<sample>_bks_linear_counts.tab`, `bks_linear_counts.tab`)

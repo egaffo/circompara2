@@ -541,6 +541,10 @@ for sample in sorted(samples.keys()):
     env_circpipe['ADAPTER_FILE'] = adapters[sample]
     if env['LINMAPS'][sample]:
         env_circpipe['LINMAPS'] = File(env['LINMAPS'][sample])
+    else:
+        ## no pre-computed alignments for this sample (the cloned value is
+        ## the dict of all the samples)
+        env_circpipe['LINMAPS'] = None
     if len(env_circpipe['READS']) > 1:
         env_circpipe.Replace(CIRCRNA_METHODS = [re.sub(r'\bcircexplorer2_tophat\b', 
                                                         'circexplorer2_tophat_pe', m) for \
