@@ -50,6 +50,10 @@ Download and extract [the latest release of CirComPara](http://github.com/egaffo
 git clone http://github.com/egaffo/circompara2
 cd circompara2
 ./src/utils/bash/install_circompara
+## the installer also installs the ccp2tools R package (and its Bioconductor
+## dependencies) from https://github.com/egaffo/ccp2tools at a pinned commit;
+## to use another source or commit set, before running the installer:
+## export CCP2TOOLS_GIT=/path/or/URL/of/ccp2tools CCP2TOOLS_COMMIT=<commit>
 ## make a link to the circompara2 main script into the main directory
 ln -s src/utils/bash/circompara circompara2
 ```
@@ -255,7 +259,7 @@ Below there is the full list of the parameters.
     CIRC_MAPPING: By default (SE), linearly unmapped reads arealigned as single-end reads to search for circRNA backsplices. Set PE to align as paired-end reads by each circRNA method aligner. You can also specify each aligner's mode, or just which aligner has to use the PE mode,  with the syntax for Python dictionaries {'SE':['ALN1','ALN2'],'PE':['ALN3','ALN4','ALNn']} or simply {'PE':['ALN1','ALN2']} if you want just ALN1 and ALN2 tu align as PE. Supported aligners are BWA,SEGEMEHL,STAR and TOPHAT. BOWTIE2 is also supported but it is run only in single-end mode as it serves only Findcirc.
         default: {'SE':['STAR','TOPHAT','BOWTIE2'],'PE':['BWA','SEGEMEHL']}
 
-    LIN_COUNTER: The method to estimate circRNA-host gene linear expression. Available are using the DCC [dcc], or the CirComPara [ccp] method.
+    LIN_COUNTER: The method to count the linear fragments on the backsplice ends (for the circular-to-linear ratio). Only [ccp] is available (ccp2tools R package); [dcc] is deprecated and replaced by [ccp].
         default: ccp
 
     FIX_READ_HEADER: Trim FASTQ headers to the read ids. Recommended when processing SRA datasets.
@@ -324,7 +328,7 @@ cd /path/to/circrna_analysis
 
 -   Statistics on the read filtering steps and alignments can be found into `read_statistics` directory. A report is saved in the `processing_and_mapped_read_counts.csv` file.  
 -   Results regarding circRNAs (expression matrices, etc.) will be saved into the `circular_expression/circrna_analyze` directory: the reliable circRNA expression matrix is in the `reliable_circexp.csv` file; gene annotation associated to the circRNAs is stored in the files under the `circular_expression/circrna_collection/circrna_gene_annotation` directory.  
--   CircRNA parent gene linear expression is saved in the `circular_expression/circrna_analyze/ccp_bks_linexp.csv` file.  
+-   The linear expression at the circRNA backsplice ends is saved in the `circular_expression/circrna_analyze/ccp_bks_linexp.csv` file, to compute circular-to-linear ratios. For each circRNA (`circ_id`, BED coordinates as in `reliable_circexp.csv`, with the strand for stranded circRNAs) and sample, `lin.reads` is the number of *fragments* (read pairs count once) that are *linearly spliced* at a backsplice end: a read has an intron that ends on the base just before the circRNA start (`lin_start`) or starts on the base just after the circRNA end (`lin_end`). Unspliced reads (e.g. pre-mRNA), backsplice reads and reads inside the circRNA are not counted. With stranded libraries only fragments from the circRNA strand are counted. The same counts, in the format used by the [ccp2tools](https://github.com/egaffo/ccp2tools) R package to combine projects, are in `circular_expression/circrna_linexp/bks_lin_frag_counts.csv`. Versions before 2026-12 counted every read overlapping the base next to either end, spliced or not: those values are not comparable with the current ones.  
 -   Gene expression values for each gene and sample will be saved in the `linear_expression/linear_quantexp/geneexp/` directory: `gene_expression_FPKM_table.csv` file reports FPKMs and `gene_expression_analysis.html` file reports summary analysis.  
 -   Linear transcript sequences are saved as a multi-FASTA file into the `linear_expression/transcript_sequences` directory.
 
@@ -436,6 +440,7 @@ HISAT2_EXTRA_PARAMS = "--rna-strandness RF"
 | find_circ     | <http://github.com/marvin-jens/find_circ>                   |          1.2 |
 | BEDtools      | <http://bedtools.readthedocs.io>                            |       2.29.2 |
 | Samtools      | <http://www.htslib.org/>                                    |         1.10 |
+| ccp2tools (R) | <https://github.com/egaffo/ccp2tools>                       | pinned commit |
 
 ## Errors with R packages
 
