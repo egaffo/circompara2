@@ -1,0 +1,65 @@
+name: docker
+
+## Builds the Docker image from the Dockerfile and runs the test dataset in
+## it as a non-root user (all 9 circRNA methods, paired-end and single-end
+## samples). The build compiles several tools and installs ~150 R packages:
+## about 30-45 minutes on a GitHub runner. So it runs only on version tags
+## and on demand (Actions > docker > Run workflow), not on every push.
+## The image is not pushed anywhere: publishing is done by the maintainer
+## (see docs/FAIR_CHECKLIST.md). The ccp2tools commit pinned in
+## src/sconstructs/install_tools.py must be public for this job to work.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        run: |
+          docker buildx build --load --progress=plain \
+            --build-arg INSTALL_THREADS=4 \
+            --build-arg VCS_REF=$(git rev-parse --short HEAD) \
+            --build-arg BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+            --build-arg IMAGE_TAG=circompara2:ci \
+            -t circompara2:ci .
+          docker image ls circompara2:ci
+
+      - name: Smoke tests
+        run: |
+          docker run --rm circompara2:ci ccp2_versions | head -50
+          ## a clear error without vars.py
+          mkdir -p empty
+          ! docker run --rm -u $(id -u):$(id -g) -v $PWD/empty:/data circompara2:ci -j2 2> err.txt
+          grep -q 'no vars.py' err.txt
+
+      - name: Test data, paired-end and single-end, all methods, non-root
+        run: |
+          mkdir -p ccp2_test
+          docker run --rm -u $(id -u):$(id -g) -v $PWD/ccp2_test:/data circompara2:ci bash -c '
+            set -e
+            cp -r /circompara2/test_circompara/. /data/
+            M="CIRCRNA_METHODS=circexplorer2_bwa,circexplorer2_segemehl,circexplorer2_star,circexplorer2_tophat,ciri,findcirc,dcc,testrealign,circrna_finder"
+            (cd analysis && circompara2 -j2 "$M")
+            (cd analysis_se && circompara2 -j2 "$M")'
+          for d in analysis analysis_se; do
+            f=ccp2_test/$d/circular_expression/circrna_analyze/reliable_circexp.csv
+            test -s $f && wc -l $f
+            grep -P '^exit_status\t0$' ccp2_test/$d/run_info/latest/invocation.tsv
+          done
+          ## no file owned by root
+          test -z "$(find ccp2_test -user root)"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-test-run-info
+          path: ccp2_test/*/run_info

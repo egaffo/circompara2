@@ -1,0 +1,79 @@
+#!/bin/bash
+## Entry point of the CirComPara2 Docker image.
+##
+##   docker run --rm -v /path/to/project:/data [-u $(id -u):$(id -g)] IMAGE [options] [PARAM=value ...]
+##
+## - With no arguments, or with arguments that are circompara2 options
+##   (-j4, -n, ...) or parameters (MIN_READS=3), runs the pipeline
+##   (circompara2) in the working directory (/data).
+## - If the first argument is a command of the image (bash, make_indexes,
+##   make_circrna_html, ccp2_versions, Rscript, ...), runs that command.
+## - Started as root (no -u option) on a project directory owned by another
+##   user, it runs as that user (and group), so that the results are not
+##   owned by root. Set CCP2_RUN_AS_ROOT=1 to keep root.
+## - Without a writable home directory (e.g. -u with a user ID unknown to the
+##   image), HOME is set to a new directory under /tmp (Java, R and Python
+##   write their caches there).
+## - Stops with a clear message if the project directory has no vars.py (and
+##   no PARAM=value argument) or is not writable.
+
+## run as the owner of the project directory instead of root
+if [ "$(id -u)" = 0 ] && [ -z "${CCP2_RUN_AS_ROOT:-}" ]; then
+    owner=$(stat -c %u . 2> /dev/null || echo 0)
+    group=$(stat -c %g . 2> /dev/null || echo 0)
+    if [ "$owner" != 0 ]; then
+        exec setpriv --reuid="$owner" --regid="$group" --clear-groups -- "$0" "$@"
+    fi
+fi
+
+## a writable home directory
+if [ -z "${HOME:-}" ] || [ "$HOME" = / ] || [ ! -w "$HOME" ]; then
+    HOME=$(mktemp -d /tmp/ccp2_home.XXXXXX) && export HOME
+fi
+
+## another command of the image
+case "${1:-}" in
+    ""|-*|*=*) ;;
+    *)
+        if command -v -- "$1" > /dev/null 2>&1; then
+            exec "$@"
+        fi
+        echo "circompara2 (Docker): '$1' is neither a command of the image nor a circompara2 option or PARAM=value" >&2
+        echo "  e.g.: docker run --rm -v \$PWD:/data IMAGE -j4 | IMAGE bash | IMAGE make_indexes ..." >&2
+        exit 2
+        ;;
+esac
+
+help=no
+params=no
+for a in "$@"; do
+    case "$a" in
+        -h|--help|-H|--help-options) help=yes ;;
+        -*) ;;
+        *=*) params=yes ;;
+    esac
+done
+
+if [ $help = no ]; then
+    if [ ! -f vars.py ] && [ $params = no ]; then
+        cat >&2 << EOF
+circompara2 (Docker): no vars.py in the project directory $PWD.
+Mount the directory with your vars.py and meta.csv on /data, e.g.:
+  docker run --rm -u \$(id -u):\$(id -g) -v /path/to/project:/data IMAGE -j4
+Paths in vars.py and meta.csv must be paths inside the container (mount
+reads, genome and annotation directories with more -v options).
+To try the bundled test data:
+  mkdir ccp2_test && docker run --rm -u \$(id -u):\$(id -g) -v \$PWD/ccp2_test:/data IMAGE \\
+      bash -c 'cp -r /circompara2/test_circompara/. /data/ && cd analysis && circompara2 -j2'
+Help on the parameters: docker run --rm IMAGE -h
+EOF
+        exit 2
+    fi
+    if [ ! -w . ]; then
+        echo "circompara2 (Docker): the project directory $PWD is not writable by user $(id -u):$(id -g)." >&2
+        echo "  Run with -u \$(id -u):\$(id -g) as the owner of the directory, or make it writable." >&2
+        exit 2
+    fi
+fi
+
+exec circompara2 "$@"

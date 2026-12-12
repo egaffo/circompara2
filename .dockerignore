@@ -1,0 +1,29 @@
+## Build context of the Docker image: the CirComPara2 sources only. An
+## installation made in this checkout (bin/, tools/, py2.7venv/), test
+## outputs and git metadata are not copied (the commit is given with
+## --build-arg VCS_REF=...).
+.git
+.github
+.dockerignore
+bin
+tools
+py2.7venv
+circompara2
+claude_handoff
+**/*.pyc
+**/.sconsign.dblite
+**/run_info
+*.log
+*.err
+BUILD_INFO
+README.html
+*.Rproj
+.Rproj.user
+.Rhistory
+## test project directories: keep only their input files
+test_circompara/analysis/*
+!test_circompara/analysis/meta.csv
+!test_circompara/analysis/vars.py
+test_circompara/analysis_se/*
+!test_circompara/analysis_se/meta.csv
+!test_circompara/analysis_se/vars.py
