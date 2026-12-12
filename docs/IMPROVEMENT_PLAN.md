@@ -10,10 +10,10 @@ reproduced/tested, **[Likely]** = strong inference from code/docs,
 
 | Area | Done on `weekend-2026-12` | Still open |
 |---|---|---|
-| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package | constraints file for Python deps; R packages still partly resolved from the user's library by `install_R_libs.R` |
+| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO` | `install_R_libs.R` may still use packages of the user's personal library on a native install (the Docker build, with no such library, shows the installer itself is complete) |
 | Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved | D4 (licence), CIRCexplorer2+segemehl strand matching (uncommitted, see 3) |
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
-| Packaging | conda dropped (decision of the maintainer) | Docker image from the native installer (phase 05) |
+| Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | publish the image (`docs/FAIR_CHECKLIST.md`) |
 | FAIR | - | CITATION.cff, codemeta, full GPL text, DOI, release (section 6) |
 
 ## 2. Bugs fixed
@@ -104,10 +104,39 @@ Implemented (see README section and CHANGELOG). Open items:
 
 Conda was dropped by the maintainer. The native installer
 (`src/utils/bash/install_circompara`) works on Ubuntu 22.04 with Python 2.7
-in a virtualenv (`virtualenv` 16.7 needed for Python 2) **[Verified]**. The
-Docker image is to be rebuilt from it (phase 05); it needs `git` (ccp2tools)
-and the Bioconductor build dependencies (libcurl, libxml2, libssl, zlib,
-bzip2, liblzma).
+in a virtualenv (`virtualenv` 16.7 needed for Python 2) **[Verified]**; every
+download is checked with SHA-256 and pip uses a constraints file.
+
+Docker image (2026-12, `Dockerfile`) **[Verified]**: built from the native
+installer on Ubuntu 22.04 (pinned digest; 20.04 is out of standard support
+and 22.04 still has `python2`; 24.04 has no Python 2), multi-stage, 2.1 GB
+(2025-11 image: 4.4 GB). Results on the test data (PE, SE, 9 methods,
+PE_AS_SE) identical to the native installation of the same commit; also runs
+as non-root, under Singularity, and stops/resumes cleanly. Review of the
+2025-11 recipe (`/sharedfs01/enrico/ccp2_docker/Dockerfile`) and what changed:
+
+| 2025-11 recipe | now |
+|---|---|
+| `ubuntu:20.04` tag, unpinned | `ubuntu:22.04@sha256:...` |
+| `git clone` + `git switch dev` (moving branch), `.git` deleted | build context = the checkout; `VCS_REF` build argument recorded in labels, `BUILD_INFO` and every `run_info` |
+| apt-key from keyserver, R from CRAN apt (latest) | key fingerprint checked, `r-base-core` version pinned, CRAN packages from a dated Posit Package Manager snapshot (binaries) |
+| FastQC 0.12.1 and GNU parallel added outside the installer, CIRCexplorer2 cloned and installed with unpinned requirements | everything from `install_circompara` (same versions as native, checksums, pip constraints) |
+| compilers, `-dev` packages, archives kept (4.4 GB) | multi-stage; archives and object files removed (2.1 GB) |
+| no entry point, root-owned outputs unless `-u` | entry point (pipeline or command), works with `-u`, switches to the project directory owner when started as root, writable HOME, tini |
+| no labels | OCI labels; image tag/commit/date in `run_info` |
+
+Open: Ubuntu packages are not pinned (a rebuild gets current security
+updates); Bioconductor packages float within release 3.23; the image is not
+published (see `docs/FAIR_CHECKLIST.md`); the `docker` CI workflow needs the
+pinned ccp2tools commit on GitHub.
+
+CIRCRNA method note **[Verified]**: CIRI2 with `-T > 1` splits the SAM file
+by size among threads and lists a few reads twice at the chunk borders, so
+its own `#junction_reads` column depends on the thread number and even on the
+length of the SAM header (paths in `@PG`): e.g. 86 (native) vs 85 (Docker)
+for HIPK3:29741-30839 in SE sample_B, 83 with `-T 1`; the unique read IDs
+are the same (83). CirComPara2 counts unique read IDs, so its tables are not
+affected. Users reading CIRI2's raw output should know.
 
 ## 6. FAIR
 

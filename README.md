@@ -106,16 +106,62 @@ ln -s /path/to/circompara2/install/dir/circompara2
 
 ## Alternative installation: the circompara2 Docker image
 
-**Note (2026-12):** the `egaffo/circompara2:v0.1.2.1` image below contains
-CirComPara2 0.1.2.1, without the changes listed in `CHANGELOG.md` for 0.2.0.
-To run the current version in Docker, build the image from the `Dockerfile` of this
-repository.
-
-A [Docker image of CirComPara2](http://hub.docker.com/r/egaffo/circompara2/) is available from DockerHub in case you are struggling with the installation. The Docker image saves you from the installation burden, just pull the image:
+The Docker image contains CirComPara2 and every tool it uses (aligners,
+circRNA methods, Python 2.7 and R packages, ccp2tools), installed by
+`install_circompara` on Ubuntu 22.04. Build it from the `Dockerfile` of this
+repository (Docker 23 or newer, or any Docker with BuildKit):
 
 ``` bash
-docker pull egaffo/circompara2:v0.1.2.1
+git clone https://github.com/egaffo/circompara2.git
+cd circompara2
+docker build --build-arg INSTALL_THREADS=8 \
+    --build-arg VCS_REF=$(git rev-parse --short HEAD) \
+    --build-arg BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+    --build-arg IMAGE_TAG=circompara2:$(cat VERSION) \
+    -t circompara2:$(cat VERSION) .
 ```
+
+The build takes about 10-15 minutes with 16 threads and the image is about
+2.2 GB. Build from a clean checkout: uncommitted changes would be copied into
+the image, and `VCS_REF` (recorded in the image and in every run) would not
+describe them. Run the image as described in
+[Run from the Docker image](#run-from-the-docker-image).
+
+Build arguments (all optional):
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `INSTALL_THREADS` | 4 | parallel installation steps and R package compilation |
+| `VCS_REF`, `BUILD_DATE`, `IMAGE_TAG` | `unknown`, `unknown`, `circompara2` | provenance: git commit, build date and image name, written in the image labels and environment and in the `run_info` of every run |
+| `CCP2TOOLS_COMMIT`, `CCP2TOOLS_GIT` | commit pinned in `src/sconstructs/install_tools.py`, GitHub | version and source of the ccp2tools R package |
+| `CRAN_SNAPSHOT` | Posit Package Manager snapshot of 2026-12-11 | CRAN repository (dated snapshot) |
+| `R_VERSION` | `4.6.2-2.2204.0` | version of the `r-base-core` package from the CRAN Ubuntu repository |
+| `BASE_IMAGE` | `ubuntu:22.04@sha256:b000e69a...` | base image, pinned by digest |
+
+To install ccp2tools from a local clone instead of GitHub (e.g. a commit not
+yet pushed), give the clone as a BuildKit named context; the Dockerfile is
+unchanged and the default source stays the public repository:
+
+``` bash
+docker buildx build --load --build-context ccp2tools=/path/to/ccp2tools \
+    --build-arg CCP2TOOLS_COMMIT=<commit> ... -t circompara2:dev .
+```
+
+What is fixed in the recipe: the base image (digest), R (package version),
+the CRAN packages (dated snapshot), the Bioconductor release (3.23, from the R
+version), every downloaded tool (version and SHA-256 checksum), the Python
+packages (`src/sconstructs/python2_constraints.txt`), virtualenv (checksum),
+and ccp2tools (commit). Not fixed: the Ubuntu packages (a build installs the
+current security updates of Ubuntu 22.04) and Bioconductor packages within
+release 3.23 (bug-fix updates). So a later build can differ slightly; to
+repeat an analysis exactly, use the same image (same image ID or registry
+digest), not a rebuild.
+
+Older images are on Docker Hub ([egaffo/circompara2](http://hub.docker.com/r/egaffo/circompara2/)),
+e.g. `docker pull egaffo/circompara2:v0.1.2.1`: they contain CirComPara2
+0.1.2.1, without the changes listed in `CHANGELOG.md` for 0.2.0, and they do
+not have the entry point described below (the pipeline is started with
+`/circompara2/circompara2`).
 
 # How to use
 
@@ -434,19 +480,43 @@ identical in repeated runs of the test data.
 
 ## Run from the Docker image
 
-<!-- You'll find the instructions on how to use the docker image at https://hub.docker.com/r/egaffo/circompara2-docker. -->
+Run the image from your project directory (the directory with `vars.py` and
+`meta.csv`), mounted on `/data` in the container:
 
-To run circompara2 from the Docker container
-
-```{bash}
-docker run -u `id -u` --rm -it -v $(pwd):/data egaffo/circompara2:v0.1.2.1
-
+``` bash
+cd /path/to/project
+docker run --rm -u $(id -u):$(id -g) -v $PWD:/data circompara2:0.2.0 -j4
 ```
 
-When using the Docker image, the paths in `meta.csv` and `vars.py` must be relative to the directory in the container where the volumes were mounted. (e.g. `/data` in the previous command example). You can mount different directories in different volumes by multiple `-v` instances. For instance, by issuing the following command
+- The arguments after the image name are those of `circompara2`: options
+  (`-j4`, `-n`, `-i`, ...) and parameters (`MIN_READS=3`); with no arguments
+  the pipeline runs with the parameters of `vars.py`.
+  `docker run --rm circompara2:0.2.0 -h` prints the parameters.
+- If the first argument is a command of the image, that command is run
+  instead, e.g. `bash` (add `-it` for an interactive shell), `make_indexes`,
+  `ccp2_versions` (versions of all tools), `Rscript`.
+- `-u $(id -u):$(id -g)` makes the results yours. Without `-u` the container
+  starts as root, and the entry point switches to the owner of the project
+  directory (set `-e CCP2_RUN_AS_ROOT=1` to stay root). A writable home
+  directory is created under `/tmp` when the user has none in the image.
+- Without a `vars.py` in `/data` (e.g. the directory was not mounted) the
+  container stops with a message explaining how to mount it.
+- `Ctrl-C` or `docker stop` stop the whole pipeline; the run is recorded as
+  interrupted in `run_info` and can be resumed by running the same command
+  again.
+- Each run records the image tag, git commit (`VCS_REF`) and build date in
+  `run_info/<run>/invocation.tsv` (see [Reproducibility](#reproducibility)).
+  Note the image ID too (`docker image inspect --format '{{.Id}}' circompara2:0.2.0`),
+  or the registry digest of a pulled image (`{{index .RepoDigests 0}}`): a
+  tag can be moved to another image.
 
-```{bash}
-docker run -u `id -u` --rm -it -v /path/to/reads:/reads -v /path/to/annotation:/annotation egaffo/circompara2:v0.1.2.1
+The paths in `meta.csv` and `vars.py` must be paths *inside the container*.
+Relative paths work when all the files are under the mounted directory;
+otherwise mount each directory with its own `-v`. For instance, with
+
+``` bash
+docker run --rm -u $(id -u):$(id -g) -v $PWD:/data -v /path/to/reads:/reads \
+    -v /path/to/annotation:/annotation circompara2:0.2.0 -j4
 ```
 
 the `meta.csv` and `vars.py` files will be as follows:
@@ -459,7 +529,9 @@ meta.csv
     /reads/readsB_1.fastq.gz,sample_B,/circompara2/tools/Trimmomatic-0.39/adapters/TruSeq3-PE-2.fa  
     /reads/readsB_2.fastq.gz,sample_B,/circompara2/tools/Trimmomatic-0.39/adapters/TruSeq3-PE-2.fa  
 
-Note that circompara2 is installled in the `/circompara2` directory in the container, so you need that path to reach the installed tools' files (e.g. the Trimmomatic adapter files).
+CirComPara2 is installed in the `/circompara2` directory of the container:
+use that path for the files of the installed tools (e.g. the Trimmomatic
+adapter files).
 
 vars.py
 
@@ -469,15 +541,27 @@ GENOME_FASTA    = '/annotation/CFLAR_HIPK3.fa'
 ANNOTATION      = '/annotation/CFLAR_HIPK3.gtf' 
 ```
 
-### File owner using the Docker image
-
-If you want the container to give your user permissions you need to set the owner id with "`` -u `id -u` ``"
+To try the image on the test data (paired-end samples in `analysis`,
+single-end in `analysis_se`):
 
 ``` bash
-docker run -u `id -u` --rm -it -v /path/to/reads:/reads -v /path/to/annotation:/annotation egaffo/circompara2:v0.1.2.1
+mkdir ccp2_test
+docker run --rm -u $(id -u):$(id -g) -v $PWD/ccp2_test:/data circompara2:0.2.0 \
+    bash -c 'cp -r /circompara2/test_circompara/. /data/ && cd analysis && circompara2 -j2'
 ```
 
-# 
+### Singularity/Apptainer
+
+On HPC systems without Docker, convert the image and run it with the
+project directory as working directory (Singularity/Apptainer runs as your
+user and mounts your home directory):
+
+``` bash
+docker save circompara2:0.2.0 -o circompara2_0.2.0.tar     # where Docker is available
+singularity build circompara2_0.2.0.sif docker-archive://circompara2_0.2.0.tar
+cd /path/to/project
+singularity run --bind $PWD:/data --pwd /data circompara2_0.2.0.sif -j4
+```
 
 # Advanced features
 

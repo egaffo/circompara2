@@ -18,6 +18,29 @@ default unstranded settings the circRNA read counts of the test data are
 unchanged.
 
 ### Added
+- **Docker image recipe** (`Dockerfile`, `.dockerignore`): Ubuntu 22.04
+  pinned by digest, multi-stage build (compilers and `-dev` packages only in
+  the build stage; 2.1 GB instead of 4.4 GB for the 2025-11 image), R 4.6.2
+  and CRAN packages from a dated snapshot, all tools installed by
+  `install_circompara` with checksums, ccp2tools at the pinned commit (or
+  from a local clone with `--build-context ccp2tools=...`). Entry point
+  (`src/utils/bash/ccp2_docker_entrypoint`): runs the pipeline in `/data`,
+  or another command of the image; works with `-u $(id -u):$(id -g)`
+  (writable HOME), runs as the owner of the project directory when started
+  as root, clear message without `vars.py`; `docker stop`/Ctrl-C stop the
+  whole pipeline (tini). OCI labels and the image tag, git commit and build
+  date in every `run_info`. Tested with the test data (paired-end,
+  single-end, all 9 methods, `PE_AS_SE`, non-root, Singularity): results
+  identical to a native installation of the same commit. See README.
+- GitHub Actions workflow `docker.yml`: builds the image and runs the test
+  data in it as a non-root user (on version tags and on demand).
+- `docs/FAIR_CHECKLIST.md`: release, DOI and image publishing commands for
+  the maintainer.
+- Installer: SHA-256 check of every downloaded archive; pip constraints file
+  (`src/sconstructs/python2_constraints.txt`) with the versions of all Python
+  packages; `CCP2_CRAN_REPO` to install R packages from another CRAN
+  repository (e.g. a dated snapshot). R packages: hard dependencies only
+  (`dependencies = NA`).
 - **Run provenance**: every run writes `run_info/<date>_<time>_<pid>/` in the
   project directory with the command line, start/end time, exit status,
   user, host, working directory, CirComPara2 version (`VERSION`,
@@ -107,6 +130,15 @@ unchanged.
   FastQC over https, the ccp2tools R package at a pinned commit.
 
 ### Fixed
+- testrealign/CIRCexplorer2-segemehl: `filter_segemehl.R` dropped the first
+  backsplice record of segemehl's output (a different read in each run, as
+  segemehl's output order varies); a sample without segemehl backsplices
+  stopped the script. **Results change**: one more 1-read testrealign
+  circRNA in each test layout (PE `HIPK3:27967-28014`, SE
+  `HIPK3:94949-95024`); `reliable_circexp.csv` unchanged.
+- `circompara2 -h` failed in a directory without `meta.csv`.
+- `run_info`: the `user` entry was split over two lines for a user ID
+  without a name (e.g. `docker run -u`).
 - Read filtering/annotation fixes of the 2026-12 maintenance (see
   `docs/IMPROVEMENT_PLAN.md`): intron annotation (bug #17), strand handling
   of circRNA methods for stranded libraries, `filter_and_cast_circexp.R`

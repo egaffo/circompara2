@@ -1,0 +1,87 @@
+# FAIR / release checklist (maintainer)
+
+Steps that publish something or need the maintainer's accounts. Nothing here
+was done automatically: the 2026-12 maintenance branch only prepared the
+files and tested the commands locally. Replace `0.2.0` with the release in
+`VERSION`.
+
+## 1. Before tagging
+
+- [ ] Push the ccp2tools commit pinned in `src/sconstructs/install_tools.py`
+      (`CCP2TOOLS_COMMIT`) to <https://github.com/egaffo/ccp2tools>; if its
+      hash changes (rebase/merge), update `CCP2TOOLS_COMMIT`. The installer,
+      the Docker image and the CI `ccp2tools`/`docker` jobs download it from
+      GitHub by default.
+- [ ] `CHANGELOG.md`: date of the release; `CITATION.cff` and `codemeta.json`:
+      version and date.
+- [ ] Run the tests (`tests/`, see README, "Tests and test data") and the test
+      dataset natively and in the Docker image.
+
+## 2. Tag and archive
+
+``` bash
+git tag -a v0.2.0 -m "CirComPara2 0.2.0"
+git push origin v0.2.0
+```
+
+- [ ] Connect the GitHub repository to Zenodo (<https://zenodo.org/account/settings/github/>)
+      before creating the GitHub release, so that the release gets a DOI;
+      add the DOI to `CITATION.cff`, `codemeta.json` and the README.
+- [ ] GitHub release from the tag, with the `CHANGELOG.md` section as notes.
+- [ ] Register/update the bio.tools entry (<https://bio.tools>) with the new
+      version, the DOI and the container image.
+
+## 3. Docker image
+
+Build from a clean checkout of the tag (the `docker` workflow of GitHub
+Actions also builds and tests it on tags):
+
+``` bash
+git checkout v0.2.0
+docker build --build-arg INSTALL_THREADS=8 \
+    --build-arg VCS_REF=$(git rev-parse --short HEAD) \
+    --build-arg BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+    --build-arg IMAGE_TAG=egaffo/circompara2:v0.2.0 \
+    -t egaffo/circompara2:v0.2.0 .
+```
+
+Test it on the test data as a non-root user (README, "Run from the Docker
+image"), then publish.
+
+Docker Hub:
+
+``` bash
+docker login
+docker push egaffo/circompara2:v0.2.0
+## optional: also move "latest"
+docker tag egaffo/circompara2:v0.2.0 egaffo/circompara2:latest
+docker push egaffo/circompara2:latest
+```
+
+GitHub Container Registry (needs a personal access token with
+`write:packages`):
+
+``` bash
+echo $GHCR_TOKEN | docker login ghcr.io -u egaffo --password-stdin
+docker tag egaffo/circompara2:v0.2.0 ghcr.io/egaffo/circompara2:v0.2.0
+docker push ghcr.io/egaffo/circompara2:v0.2.0
+```
+
+After pushing, record the registry digest (it identifies the image content,
+unlike the tag) in the release notes and in the README:
+
+``` bash
+docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2.0
+```
+
+- [ ] Update the image name/tag in the README ("Alternative installation",
+      "Run from the Docker image": `circompara2:0.2.0` -> the published name).
+- [ ] Optionally, an Apptainer/Singularity image for HPC users:
+      `singularity build circompara2_0.2.0.sif docker://egaffo/circompara2:v0.2.0`.
+
+## 4. Open FAIR items (see docs/IMPROVEMENT_PLAN.md, section 6)
+
+- [ ] DOI (Zenodo) and bio.tools entry (above).
+- [ ] Full GPL-3.0 text in `LICENSE`; resolve the restrictive notes in
+      `src/utils/python/fasta_len.py` and `QRE_finder.py` (decision D4).
+- [ ] ORCIDs of all authors in `CITATION.cff` and `codemeta.json`.
