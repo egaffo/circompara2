@@ -137,6 +137,13 @@ dcc = env.Command(dcc_target,
 
 dcc_link = env.Command(os.path.join(bin_dir, "${SOURCE.file}"), dcc[1], SymLink)
 
+## Python packages: their targets are files written by pip. When a step is
+## re-run (e.g. its command changed), SCons would first delete the targets,
+## then pip says "Requirement already satisfied" and does not write them
+## again, leaving e.g. a package without its entry-point script. Precious
+## targets are not deleted before rebuilding.
+env.Precious(PYSAM, BIOPYTHON, cython, HTSeq, CIRCEXPLORER2, pandas, dcc)
+
 # HISAT2
 ## NB: HISAT2 v2.2.0 is not compatible because of issue #255
 HISAT2_zip = 'hisat2-2.1.0-Linux_x86_64.zip'
