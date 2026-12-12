@@ -62,7 +62,14 @@ ciri_target = os.path.join(out_dir, env['SAMPLE'] + '_ciri.out')
 
 ## Run CIRI on mappings
 ## multithread -T option works from v2 of CIRI
-ciri_cmd = ' && '.join(['zcat ${SOURCES[0].abspath} > ${SOURCES[0].filebase}.temp',
+## CIRI2 -T N splits the SAM file into N pieces by size, and reads at the
+## piece borders can be lost or reported twice. The @PG header line holds
+## the BWA command line with the absolute paths of the project, so its length
+## moved the borders: the same data gave different CIRI2 results in different
+## directories (e.g. native vs Docker /data runs). Without @PG the file, and
+## so the result for a given CPUS value, does not depend on the paths.
+ciri_cmd = ' && '.join(['set -o pipefail',
+                        'zcat ${SOURCES[0].abspath} | grep -v "^@PG" > ${SOURCES[0].filebase}.temp',
                         'perl $CIRI -T $( $CPUS $) -I ${SOURCES[0].filebase}.temp '\
                         '-O ${TARGETS[0].file} -F $GENOME_FASTA $CIRI_EXTRA_PARAMS',
                         'rm ${SOURCES[0].filebase}.temp'])

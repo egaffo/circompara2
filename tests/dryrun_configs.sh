@@ -90,6 +90,8 @@ nchk pe_RF_allPE '^DCC .* -ss '                             'DCC first-strand on
 chk  se_R        'fastq_rev_comp.py'                        'SE R reads reverse complemented'
 chk  pe_RF_eq    'fastq_rev_comp.py'                        "'--rna-strandness=RF' recognized"
 chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for unstranded data'
+## CIRI2 input without the @PG line (paths), so that -T splits do not depend on the project path
+chk  pe_unstranded 'zcat .*_bwa.sam.gz | grep -v "^@PG" > .*_bwa.sam.temp && perl .*CIRI' 'CIRI2 input SAM without @PG'
 
 ## gene/intron annotation (D2): gene spans from gtf_gene_spans.py, not 'grep -w gene'
 chk  pe_unstranded 'gtf_gene_spans.py -m genes .* > .*genes.gtf'  'gene spans by gtf_gene_spans.py'
