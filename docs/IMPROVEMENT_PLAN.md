@@ -86,6 +86,20 @@ update the default `CCP2TOOLS_COMMIT` if its hash changes; consider trimming
 ccp2tools' heavy Imports (loading takes ~20 s and prints 16 "replacing
 previous import" warnings).
 
+## 4b. Paired-end reads processed as single-end (`PE_AS_SE`, 2026-12)
+
+Implemented (see README section and CHANGELOG). Open items:
+- Mate IDs that differ by more than a trailing `/1` `/2` (e.g. fastq-dump
+  `--readids`: `SRR.1.1` / `SRR.1.2`) are not recognised as one fragment:
+  counted twice in fragment-level counts.
+- A `--library-type` set by the user in `TOPHAT_PARAMS` is kept as given;
+  with `PE_AS_SE` on stranded data the reads are sense (`fr-secondstrand`),
+  so a value describing the original library would be wrong.
+- `BYPASS=linmap` without `PE_AS_SE` gives the circRNA methods the raw reads
+  even when `PREPROCESSOR` is set (with `PE_AS_SE`: the trimmed reads).
+- Stranded data with `LINMAPS`, or mixing single-end and paired-end samples,
+  is rejected: supporting them needs a per-sample strandness.
+
 ## 5. Packaging
 
 Conda was dropped by the maintainer. The native installer
