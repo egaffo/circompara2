@@ -33,8 +33,8 @@ output_file <- arguments$output
 
 tab <- fread(input_file,
              header = T,
-             showProgress = F)[read.count >= min_reads &
-                                 n_methods >= min_methods]
+             showProgress = F,
+             sep = "\t")
 
 if("strand" %in% colnames(tab)){
   tab[, circ_id := paste0(chr, ":", start, "-", end, ":", strand)]
@@ -42,9 +42,29 @@ if("strand" %in% colnames(tab)){
   tab[, circ_id := paste0(chr, ":", start, "-", end)]
 }
 
+## a circRNA is reliable if it passes both thresholds in at least one sample;
+## for reliable circRNAs the read counts of all samples are reported (also
+## those of samples where the thresholds were not reached), and 0 only where
+## the circRNA was not detected
+reliable_ids <- tab[read.count >= min_reads & n_methods >= min_methods,
+                    unique(circ_id)]
+all_samples <- sort(unique(as.character(tab$sample_id)))
+tab <- tab[circ_id %in% reliable_ids]
+
 ## TODO: print out some statistics of the filtering
 
-fwrite(x = dcast(tab, circ_id ~ sample_id, value.var = "read.count", fill = 0),
+if(nrow(tab) > 0){
+  circexp <- dcast(tab, circ_id ~ sample_id, value.var = "read.count", fill = 0)
+}else{
+  circexp <- data.table(circ_id = character(0))
+}
+## keep a column for every sample, also those without reliable circRNAs
+for(s in setdiff(all_samples, colnames(circexp))){
+  set(circexp, j = s, value = rep(0L, nrow(circexp)))
+}
+setcolorder(circexp, c("circ_id", all_samples))
+
+fwrite(x = circexp,
        file = output_file,
        sep = "\t",
        row.names = F,
