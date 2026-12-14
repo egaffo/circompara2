@@ -87,4 +87,4 @@ docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2
 - [x] Full GPL-3.0 text in `LICENSE` (copyright notice in `COPYRIGHT`);
       `src/utils/python/fasta_len.py` and `QRE_finder.py` relicensed to
       GPL-3.0-or-later (decision D4).
-- [ ] ORCIDs of all authors in `CITATION.cff` and `codemeta.json`.
+- [x] ORCIDs of all authors in `CITATION.cff` and `codemeta.json`.

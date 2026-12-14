@@ -4,6 +4,7 @@
   "author": [
     {
       "@type": "Person",
+      "@id": "https://orcid.org/0000-0001-6338-7677",
       "affiliation": {
         "@type": "Organization",
         "legalName": "University of Padova"
@@ -13,16 +14,19 @@
     },
     {
       "@type": "Person",
+      "@id": "https://orcid.org/0000-0003-2461-750X",
       "familyName": "Buratin",
       "givenName": "Alessia"
     },
     {
       "@type": "Person",
+      "@id": "https://orcid.org/0000-0003-1590-0303",
       "familyName": "Dal Molin",
       "givenName": "Anna"
     },
     {
       "@type": "Person",
+      "@id": "https://orcid.org/0000-0001-8240-3070",
       "affiliation": {
         "@type": "Organization",
         "legalName": "University of Padova"

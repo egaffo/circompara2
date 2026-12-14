@@ -162,7 +162,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | Indicator | Status (2026-12-12) | Action left |
 |---|---|---|
 | F1 identifier, versioned releases | tags up to `v0.1.2.1`; `VERSION` = 0.2.0; no DOI | tag `v0.2.0`, connect GitHub to Zenodo (`docs/FAIR_CHECKLIST.md`) |
-| F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1) | ORCIDs, release date, DOI |
+| F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1), authors' ORCIDs | release date, DOI |
 | F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
 | A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
 | A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0 | date the release |
@@ -188,8 +188,8 @@ single conda env and a bioconda recipe become possible.
    2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md`) and ccp2tools
    `bkslincount` (6b0a3bd); update `CCP2TOOLS_COMMIT` if the hash changes.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
-3. Release: ORCIDs, tag `v0.2.0`, Zenodo DOI, bio.tools, push the image
-   (`docs/FAIR_CHECKLIST.md`). Done: D4 and the full GPL-3.0 text.
+3. Release: release date, tag `v0.2.0`, Zenodo DOI, bio.tools, push the
+   image (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
 4. Done: CIRCexplorer2-segemehl strand matching (test and commit).
 5. `BYPASS=linmap` without `LINMAPS`: clear error message.
 6. Phase-01 step 2 (systematic review for silent failures, missing SCons

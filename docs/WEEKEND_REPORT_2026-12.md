@@ -15,8 +15,8 @@ Section 5:
   (`CCP2TOOLS_LOCAL` or `../ccp2tools`, 59bbd5f).
 - 4: `dev` and `master` were fast-forwarded to 4af7a37 (the 47 commits plus
   a3c6af3, b0e3328, 59bbd5f, 4e05741, 08af84d, 4af7a37).
-- 5: D4 and the full GPL-3.0 text are done (a3c6af3); ORCIDs, release
-  date, tag, Zenodo DOI and bio.tools are still open.
+- 5: D4 and the full GPL-3.0 text are done (a3c6af3), and the authors'
+  ORCIDs; release date, tag, Zenodo DOI and bio.tools are still open.
 - 6: `circompara2:dev` was built from 4af7a37 and runs the PE test data;
   the old images were removed; nothing was pushed to a registry.
 - 7: the scratch directory was deleted.
