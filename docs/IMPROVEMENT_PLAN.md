@@ -86,8 +86,11 @@ an annotated exon boundary always get linear fragments, circRNAs with both
 ends elsewhere almost never (2/342 PE pairs), so their ratio becomes 1.
 **[Verified]**
 
-The ccp2tools package is installed by the installer from
-`CCP2TOOLS_GIT` @ `CCP2TOOLS_COMMIT` (defaults in `install_tools.py`).
+The ccp2tools package is installed by the installer at `CCP2TOOLS_COMMIT`
+(default in `install_tools.py`) from `CCP2TOOLS_GIT` if set, otherwise from
+the first of GitHub, `CCP2TOOLS_LOCAL` and `../ccp2tools` that has the commit
+(`tests/test_ccp2tools_source.sh`), so a commit not yet on GitHub installs
+from a local clone.
 `LIN_COUNTER=dcc` is deprecated (warning, ccp used).
 
 **To do**: push ccp2tools branch `weekend-2026-12` (commit 6b0a3bd) and

@@ -9,9 +9,11 @@ files and tested the commands locally. Replace `0.2.0` with the release in
 
 - [ ] Push the ccp2tools commit pinned in `src/sconstructs/install_tools.py`
       (`CCP2TOOLS_COMMIT`) to <https://github.com/egaffo/ccp2tools>; if its
-      hash changes (rebase/merge), update `CCP2TOOLS_COMMIT`. The installer,
-      the Docker image and the CI `ccp2tools`/`docker` jobs download it from
-      GitHub by default.
+      hash changes (rebase/merge), update `CCP2TOOLS_COMMIT`. The Docker
+      image and the CI `ccp2tools`/`docker` jobs download it from GitHub by
+      default; the native installer falls back to a local clone
+      (`CCP2TOOLS_LOCAL` or `../ccp2tools`), which only helps on machines
+      that have one.
 - [ ] `CHANGELOG.md`: date of the release; `CITATION.cff` and `codemeta.json`:
       version and date.
 - [ ] Run the tests (`tests/`, see README, "Tests and test data") and the test

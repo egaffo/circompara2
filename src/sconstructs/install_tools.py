@@ -363,26 +363,57 @@ R_libs_targets = [os.path.join(tools_dir, 'R_libs', 'data.table', 'R', 'data.tab
 R_libs = env.Command(R_libs_targets, [], 'install_R_libs.R')
 
 # ccp2tools R package (linear fragment counts on the backsplice ends), with
-# its CRAN/Bioconductor dependencies, from a pinned commit. The source can be
-# changed with the environment variables CCP2TOOLS_GIT (git URL or path of a
-# local clone) and CCP2TOOLS_COMMIT (commit, tag or branch). A new commit
-# re-installs the package.
-CCP2TOOLS_GIT = os.environ.get('CCP2TOOLS_GIT',
-                               'https://github.com/egaffo/ccp2tools.git')
+# its CRAN/Bioconductor dependencies, from a pinned commit
+# (CCP2TOOLS_COMMIT: commit, tag or branch). Source:
+# - CCP2TOOLS_GIT (git URL or path of a local clone), if set: only that one;
+# - otherwise the first of these that has the commit: GitHub, the local clone
+#   in CCP2TOOLS_LOCAL (if set), <CIRCOMPARA_HOME>/../ccp2tools (if present).
+#   This lets a commit that is not (yet) on GitHub install from a local clone.
+# The source used is recorded in ccp2tools_commit.txt. A new commit, or a
+# change of CCP2TOOLS_GIT, re-installs the package.
+import pipes
+CCP2TOOLS_GITHUB = 'https://github.com/egaffo/ccp2tools.git'
+CCP2TOOLS_GIT = os.environ.get('CCP2TOOLS_GIT', '')
 CCP2TOOLS_COMMIT = os.environ.get('CCP2TOOLS_COMMIT',
                                   '6b0a3bdf8cefc3972cdc4aa6dc325480a484c0c2')
+if CCP2TOOLS_GIT:
+    CCP2TOOLS_sources = [CCP2TOOLS_GIT]
+else:
+    CCP2TOOLS_sources = [CCP2TOOLS_GITHUB]
+    if os.environ.get('CCP2TOOLS_LOCAL', ''):
+        CCP2TOOLS_sources.append(os.environ['CCP2TOOLS_LOCAL'])
+    CCP2TOOLS_sibling = os.path.normpath(os.path.join(env['ENV']['CIRCOMPARA_HOME'],
+                                                      '..', 'ccp2tools'))
+    if os.path.isdir(CCP2TOOLS_sibling) and \
+       CCP2TOOLS_sibling not in CCP2TOOLS_sources:
+        CCP2TOOLS_sources.append(CCP2TOOLS_sibling)
 CCP2TOOLS_src = os.path.join(tools_dir, 'ccp2tools_src')
 CCP2TOOLS_target = [os.path.join(tools_dir, 'R_libs', 'ccp2tools',
                                  'ccp2tools_commit.txt')]
-CCP2TOOLS_cmd = ' && '.join(['rm -rf ' + CCP2TOOLS_src,
-                             'git clone -q ' + CCP2TOOLS_GIT + ' ' + CCP2TOOLS_src,
-                             'git -C ' + CCP2TOOLS_src + ' checkout -q ' + CCP2TOOLS_COMMIT,
-                             'install_ccp2tools.R ' + CCP2TOOLS_src,
-                             '( git -C ' + CCP2TOOLS_src + ' rev-parse HEAD; '\
-                             'echo ' + CCP2TOOLS_GIT + ' ) > $TARGET'])
+## try each source until one has the commit; GIT_TERMINAL_PROMPT=0: a
+## missing or private repository fails at once instead of asking for a
+## password ($$ is a literal $ for SCons; $( $) keep the list of sources out
+## of the build signature, so that only the commit decides a re-install)
+CCP2TOOLS_q = {'src': pipes.quote(CCP2TOOLS_src),
+               'commit': pipes.quote(CCP2TOOLS_COMMIT),
+               'sources': '$( ' + ' '.join(pipes.quote(s) for s in CCP2TOOLS_sources)
+                          + ' $)'}
+CCP2TOOLS_cmd = ('ok=; for s in %(sources)s; do rm -rf %(src)s; '
+                 'if GIT_TERMINAL_PROMPT=0 git clone -q "$$s" %(src)s && '
+                 'git -C %(src)s checkout -q %(commit)s; then ok=$$s; break; fi; '
+                 'echo "ccp2tools: commit "%(commit)s" not available from $$s" >&2; '
+                 'done; '
+                 'if [ -z "$$ok" ]; then echo "ccp2tools: commit "%(commit)s'
+                 '" not found in: "%(sources)s". Set CCP2TOOLS_LOCAL or '
+                 'CCP2TOOLS_GIT to a clone that has it." >&2; exit 1; fi; '
+                 'install_ccp2tools.R %(src)s && '
+                 '( git -C %(src)s rev-parse HEAD; echo "$$ok" ) > $TARGET'
+                 ) % CCP2TOOLS_q
 CCP2TOOLS = env.Command(CCP2TOOLS_target, [R_libs], CCP2TOOLS_cmd)
-## re-install when the source or the commit change
-env.Depends(CCP2TOOLS, env.Value(CCP2TOOLS_GIT + '@' + CCP2TOOLS_COMMIT))
+## re-install when the commit or an explicit CCP2TOOLS_GIT change (not when
+## the fallback list changes: the same commit is the same package)
+env.Depends(CCP2TOOLS, env.Value((CCP2TOOLS_GIT or 'auto') + '@' +
+                                 CCP2TOOLS_COMMIT))
 
 # BOWTIE v1
 # v1.2.1.1, v1.2.1, and v1.2 do not work!

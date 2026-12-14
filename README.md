@@ -62,8 +62,11 @@ git clone http://github.com/egaffo/circompara2
 cd circompara2
 ./src/utils/bash/install_circompara
 ## the installer also installs the ccp2tools R package (and its Bioconductor
-## dependencies) from https://github.com/egaffo/ccp2tools at a pinned commit;
-## to use another source or commit set, before running the installer:
+## dependencies) at a pinned commit, from the first source that has it:
+## https://github.com/egaffo/ccp2tools, then the local clone in
+## $CCP2TOOLS_LOCAL (if set), then ../ccp2tools next to circompara2 (if
+## present). To use only one source, or another commit, set before running
+## the installer:
 ## export CCP2TOOLS_GIT=/path/or/URL/of/ccp2tools CCP2TOOLS_COMMIT=<commit>
 ## make a link to the circompara2 main script into the main directory
 ln -s src/utils/bash/circompara circompara2

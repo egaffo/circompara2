@@ -139,6 +139,12 @@ unchanged.
   behaviour) and installs pinned versions: find_circ commit 8655dca,
   pybedtools 0.8.2, segemehl 0.3.4 from the Galaxy depot (checksum checked),
   FastQC over https, the ccp2tools R package at a pinned commit.
+- ccp2tools source: unless `CCP2TOOLS_GIT` is set (then it is the only
+  source), the installer takes the pinned commit from the first of GitHub,
+  `CCP2TOOLS_LOCAL` and `../ccp2tools` (next to CirComPara2) that has it, and
+  records the source used in `tools/R_libs/ccp2tools/ccp2tools_commit.txt`.
+  git never asks for a password (`GIT_TERMINAL_PROMPT=0`). Existing installs
+  re-install ccp2tools once. Test: `tests/test_ccp2tools_source.sh`.
 
 ### Fixed
 - testrealign/CIRCexplorer2-segemehl: `filter_segemehl.R` dropped the first
