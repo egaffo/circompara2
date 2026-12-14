@@ -116,6 +116,9 @@ nchk se_nofixheader 'trim_read_header.py'                                       
 ## ccp_bks_linear_counts.R; strandedness 0/1/2 as in featureCounts; circRNA
 ## IDs without strand (-n) unless the circRNAs are stranded
 lin='ccp_bks_linear_counts.R -c .*circrna_collection/unique_circ_ids.gtf.gz -b .*circrna_linexp/bam_files.tsv'
+## FastQC >= 0.13.0 takes --outdir, not -o
+chk  pe_unstranded    'fastqc .*readsA_1.fastq.gz --outdir .* --extract'  'FastQC output directory as --outdir'
+nchk pe_unstranded    'fastqc [^|;&]* -o '  'FastQC without -o'
 chk  pe_unstranded    "$lin -s 0 -n -u -t 4 -o .*circrna_linexp/bks_lin_frag_counts.csv"  'linear counts unstranded, unstranded IDs'
 chk  se_unstranded    "$lin -s 0 -n -u -t "  'linear counts unstranded (SE)'
 chk  pe_RF            "$lin -s 2 -u -t "     'linear counts reverse-stranded for RF, stranded IDs'

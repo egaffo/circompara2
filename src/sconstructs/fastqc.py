@@ -55,7 +55,7 @@ fastqc_data_target = os.path.join(readset_basename + "_fastqc",
 
 fastqc_quality_cmd ='''echo "No reads in ${SOURCES[0]}" > ${TARGETS[0]} && '''\
                     '''echo "No reads in ${SOURCES[0]}" > ${TARGETS[4]} && '''\
-                    '''fastqc $SOURCE -o ${TARGETS[0].dir} --extract > '''\
+                    '''fastqc $SOURCE --outdir ${TARGETS[0].dir} --extract > '''\
                     '''${TARGETS[2]} 2> ${TARGETS[3]} '''
 fastqc_quality = env.Command([fastqc_html_target, 
                               fastqc_zip_target,
