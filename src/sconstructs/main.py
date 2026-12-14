@@ -301,7 +301,8 @@ vars.Add('PE_AS_SE_STRIP_MATE_ID',
          '(fastq-dump --readids) count as one fragment. Off by default: the '\
          'mates of such reads count as two fragments (a warning is printed). '\
          'The run stops if the first reads of the two mates do not get the '\
-         'same ID (e.g. plain SRR.1 IDs, where the number is the spot)',
+         'same ID, or already have the same ID (e.g. plain SRR.506 IDs, where '\
+         'the number is the spot: the option is not needed there)',
          'False')
 
 ## provenance (run_info/)

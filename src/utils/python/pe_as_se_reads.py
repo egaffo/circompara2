@@ -19,10 +19,12 @@ reads unchanged); trim_read_header.py -m later makes it an ID suffix.
 
 With --strip-mate-id a trailing ".1"/"_1" (mate 1) or ".2"/"_2" (mate 2) is
 also removed from the read ID, for mate IDs such as fastq-dump --readids
-"SRR.1.1"/"SRR.1.2". Only the first record of each mate is compared, to
-stop if the two mates do not get the same ID (e.g. plain "SRR.1" IDs, where
-the number is the spot, not the mate); without the option a warning is
-printed when the option would make the first IDs equal.
+"SRR.1.1"/"SRR.1.2". Only the first record of each mate is compared: the
+run stops if the two mates do not get the same ID once stripped, or if they
+already have the same ID (e.g. plain "SRR.506" IDs, where the number is the
+spot: stripping would merge spot 1 of mate 1 with spot 2 of mate 2); without
+the option a warning is printed when the option would make the first IDs
+equal.
 
 With --revcomp-mate the reads of that mate are reverse complemented (for
 stranded libraries: mate 1 for RF/dUTP, mate 2 for FR), so that all the
@@ -104,6 +106,13 @@ def check_mate_ids(mate1, mate2, strip_mate_id):
     if id1 is None or id2 is None:
         return None
     if strip_mate_id:
+        if id1 == id2:
+            return ('error', 'the first reads of the two mates already have '
+                    'the same read ID ("' + id1 + '"), so --strip-mate-id '
+                    '(PE_AS_SE_STRIP_MATE_ID) is not needed, and it would '
+                    'remove a trailing .1/.2 that is not a mate number (e.g. '
+                    'the spot number of "SRR.1" and "SRR.2"), merging '
+                    'different fragments')
         if strip_mate(id1, 1, True) != strip_mate(id2, 2, True):
             return ('error', 'the first reads of the two mates ("' + id1 +
                     '", "' + id2 + '") do not get the same ID once the '

@@ -87,8 +87,8 @@ unchanged.
   differ by more than a trailing `/1`/`/2` (e.g. fastq-dump `--readids`:
   `SRR.1.1`/`SRR.1.2`) count as two fragments, and a warning is printed;
   `PE_AS_SE_STRIP_MATE_ID=True` also strips a trailing `.1`/`_1`/`.2`/`_2`
-  (the run stops if the first reads of the two mates still differ, e.g.
-  with plain `SRR.<spot>` IDs). See the README.
+  (the run stops if the first reads of the two mates still differ, or
+  already have the same ID, as plain `SRR.<spot>` IDs). See the README.
   Test helpers: `tests/test_pe_as_se_reads.sh`,
   `tests/test_collect_read_stats.sh`, `tests/make_degraded_reads.py` (builds
   a degraded copy of the test reads deterministically), dry-run assertions.

@@ -95,6 +95,12 @@ if $pas --strip-mate-id -1 "$tmp/spot1.fq" -2 "$tmp/spot2.fq" > /dev/null 2>&1; 
 else
     echo "ok   --strip-mate-id refuses spot-numbered IDs"
 fi
+## as the bundled test reads (first spot not 1 or 2): refused too, from the
+## first IDs being equal already
+printf '@SRR9.506 506 length=2\nAC\n+\nII\n@SRR9.1\nGT\n+\nII\n' > "$tmp/spot506_1.fq"
+printf '@SRR9.506 506 length=2\nCA\n+\nII\n@SRR9.2\nTG\n+\nII\n' > "$tmp/spot506_2.fq"
+err=$($pas --strip-mate-id -1 "$tmp/spot506_1.fq" -2 "$tmp/spot506_2.fq" 2>&1 >/dev/null) && rc=0 || rc=$?
+check "--strip-mate-id refuses equal mate IDs (SRR.506)" "$rc:$(echo "$err" | grep -c 'already have the same read ID')" '1:1'
 check "spot-numbered IDs: no warning by default" \
       "$($pas -1 "$tmp/spot1.fq" -2 "$tmp/spot2.fq" 2>&1 >/dev/null | wc -l | tr -d ' ')" '0'
 check "readids: trim_read_header -m after --strip-mate-id" \
