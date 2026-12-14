@@ -223,9 +223,6 @@ unchanged.
   `CPUS` for runs to be compared exactly.
 - `BYPASS=linmap` (with the linear analysis) without `LINMAPS` stops with a
   Python `TypeError` instead of a clear message.
-- CIRCexplorer2 with segemehl matches backsplice reads to circRNAs also by
-  strand in unstranded data, which can drop reads (a fix is proposed but not
-  committed: see `docs/WEEKEND_REPORT_2026-12.md`).
 
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,
