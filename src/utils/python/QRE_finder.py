@@ -10,7 +10,7 @@ in which QRE pattern (1-2) is found.
    expression. Nat Commun 7, 10846 (2016).
 @author: Enrico Gaffo
 @email: enrico.gaffo@unipd.it
-@license: any use of this script must be approved by Enrico Gaffo
+@license: GPL-3.0-or-later (see LICENSE and COPYRIGHT in the CirComPara2 root)
 '''
 
 import re, argparse, gzip, sys

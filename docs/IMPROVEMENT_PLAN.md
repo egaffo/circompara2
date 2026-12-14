@@ -162,7 +162,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
 | A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
 | A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0 | date the release |
-| A3/R2 licence | LICENSE has only the GPL header; 2 scripts with a restrictive note (D4) | full GPL-3.0 text; decide D4 |
+| A3/R2 licence | full GPL-3.0 text in `LICENSE`, notice in `COPYRIGHT`; `fasta_len.py` and `QRE_finder.py` GPL-3.0-or-later (D4) | none |
 | I1 standard formats | GTF/BED/TSV; README documents that the `.csv` tables are tab-separated | optional: rename extensions in a major release |
 | I3 dependencies machine-readable | installer pins (tool versions, checksums, pip constraints, ccp2tools commit), `codemeta.json` requirements, `run_info/<run>/tool_versions.tsv` | keep in sync per release |
 | Test data / R3 | `tests/` (dry-run of ~40 configurations, helper tests), test dataset, `tests.yml` and `docker.yml` workflows | run the workflows on GitHub once pushed |

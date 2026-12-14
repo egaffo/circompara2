@@ -91,6 +91,11 @@ unchanged.
   with known counts), dry-run assertions for the linear counting commands.
 
 ### Changed
+- **Licence (D4):** `LICENSE` now holds the full GPL-3.0 text; the
+  copyright notice moved to `COPYRIGHT`. `src/utils/python/fasta_len.py`
+  and `QRE_finder.py` are now GPL-3.0-or-later, like the rest of
+  CirComPara2 (their notes said that any use must be approved by the
+  author).
 - **Linear counts on the backsplice ends (`ccp_bks_linexp.csv`, used for
   the circular-to-linear ratio) have a new definition.** For each circRNA and
   sample, CirComPara2 now counts the *fragments* that are *linearly spliced*

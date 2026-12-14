@@ -776,5 +776,6 @@ Please also report the CirComPara2 version you used (`VERSION`, or the
 
 CirComPara2 is free software released under the GNU General Public License,
 version 3 or (at your option) any later version (GPL-3.0-or-later): see
-`LICENSE`. The tools that the installer downloads (aligners, circRNA
+`COPYRIGHT` for the copyright notice and `LICENSE` for the full licence
+text. The tools that the installer downloads (aligners, circRNA
 detection methods, etc.) are distributed under their own licenses.

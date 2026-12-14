@@ -82,6 +82,7 @@ docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2
 ## 4. Open FAIR items (see docs/IMPROVEMENT_PLAN.md, section 6)
 
 - [ ] DOI (Zenodo) and bio.tools entry (above).
-- [ ] Full GPL-3.0 text in `LICENSE`; resolve the restrictive notes in
-      `src/utils/python/fasta_len.py` and `QRE_finder.py` (decision D4).
+- [x] Full GPL-3.0 text in `LICENSE` (copyright notice in `COPYRIGHT`);
+      `src/utils/python/fasta_len.py` and `QRE_finder.py` relicensed to
+      GPL-3.0-or-later (decision D4).
 - [ ] ORCIDs of all authors in `CITATION.cff` and `codemeta.json`.
