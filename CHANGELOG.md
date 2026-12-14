@@ -147,11 +147,15 @@ unchanged.
   re-install ccp2tools once. Test: `tests/test_ccp2tools_source.sh`.
 
 ### Fixed
-- `install_ccp2tools.R` failed ("could not install R package(s)") when the
-  ccp2tools dependencies were already in the user's personal R library:
-  BiocManager skipped them, and the final check, which ignores that library,
-  found them missing. The personal library is now hidden from the
-  installation, so the dependencies go into `tools/R_libs`.
+- R packages and the user's personal R library: `install_ccp2tools.R`
+  failed ("could not install R package(s)") when the ccp2tools dependencies
+  were already in the personal library (BiocManager skipped them, and the
+  final check, which ignores that library, found them missing), and
+  `install_R_libs.R` silently left out of `tools/R_libs` the dependencies
+  found there (e.g. Rcpp, VennDiagram), so the installation needed the home
+  directory's packages. Both scripts now hide the personal library while
+  installing, and `install_R_libs.R` checks that its packages load from
+  `tools/R_libs` and the system libraries only.
 - testrealign/CIRCexplorer2-segemehl: `filter_segemehl.R` dropped the first
   backsplice record of segemehl's output (a different read in each run, as
   segemehl's output order varies); a sample without segemehl backsplices

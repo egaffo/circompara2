@@ -16,7 +16,7 @@ with identical tables).
 
 | Area | Done on `weekend-2026-12` | Still open |
 |---|---|---|
-| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO`, hard R dependencies only | native installs can still pick up packages of a personal R library (the Docker build, without one, shows the installer itself is complete) |
+| Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO`, hard R dependencies only, R packages installed without the user's personal R library | none |
 | Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv | D4 (licence); CIRCexplorer2+segemehl strand matching (uncommitted); `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
 | PE as SE | `PE_AS_SE` option (section 4b) | items in section 4b |
