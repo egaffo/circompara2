@@ -17,6 +17,8 @@ option_list <- list(
                 help="The circRNA read IDs for each circRNA in compressed BED (circular.reads.bed.gz)"),
     make_option(c("-g", "--range"), action="store", type="integer", default = 10,
                 help="Number of basepairs tolerated in realigning circRNAs from CIRCexplorer2 annotate"),
+    make_option(c("-s", "--stranded"), action="store_true", default = FALSE,
+                help="Stranded library: match reads to circRNAs also by strand. By default (unstranded) the strand of the reads is ignored, as CIRCexplorer2 annotate does when counting the reads of a circRNA"),
     make_option(c("-d", "--discriminate_mates"), action="store_true", default = FALSE,
                 help="By default, reads will be collapsed by read ID and position. Enable this option to discriminate paired-end read mates by appending \1 or \2 to read IDs.")
 )
@@ -60,6 +62,20 @@ if(file.info(orig.file)$size > 0){
     #                                 type.convert = T)]
     bks.reads <- fread(bks.reads.file, showProgress = F, header = F,
                        col.names = c("V1", "V2", "V3", "read.name", "V5", "V6"))
+    bks.reads$V1 <- as.character(bks.reads$V1)
+
+    ## Unstranded libraries: the read strand is random, so reads are
+    ## matched to the CIRCexplorer2 circRNAs by coordinates only and get the
+    ## circRNA strand. Matching also by strand dropped the reads aligned on
+    ## the other strand (e.g. 68 of 92 reads of a test circRNA).
+    merge.fields <- c("V1", "V2", "V3")
+    y.merge.fields <- c("V1", "start", "end")
+    if(arguments$stranded){
+        merge.fields <- c(merge.fields, "V6")
+        y.merge.fields <- c(y.merge.fields, "V6")
+    }else{
+        bks.reads <- unique(bks.reads[, .(V1, V2, V3, read.name, V5)])
+    }
 
     # if(arguments$discriminate_mates){
     #     bks.reads[, read.name :=
@@ -76,8 +92,7 @@ if(file.info(orig.file)$size > 0){
         unfixed.bks.reads <-
             merge(bks.reads,
                   orig.est[V5 == 0],
-                  by = c("V1", "V2", "V3",
-                         "V6"))[, .(V1, V2, V3,
+                  by = merge.fields)[, .(V1, V2, V3,
                                     V4 = read.name, V5 = V5.y,
                                     V6)]
 
@@ -93,7 +108,7 @@ if(file.info(orig.file)$size > 0){
                   by = c("V1", "V2", "V3", "V6"),
                   all = T)[is.na(ccp)]
 
-        if(nrow(unmatched) > 0){
+        if(nrow(unmatched) > 0 && arguments$stranded){
 
             unmatched$V6 <- sapply(unmatched$V6, switch.strand)
             strand.switched <-
@@ -136,11 +151,10 @@ if(file.info(orig.file)$size > 0){
             fixed.bks.reads <-
                 merge(bks.reads,
                       unfix.orig.est,
-                      by.x = c("V1", "V2", "V3", "V6"),
-                      by.y = c("V1", "start", "end",
-                               "V6"))[, .(V1, V2 = fixed.V2,
-                                          V3 = fixed.V3, V4 = read.name,
-                                          V5, V6)]
+                      by.x = merge.fields,
+                      by.y = y.merge.fields)[, .(V1, V2 = fixed.V2,
+                                                 V3 = fixed.V3, V4 = read.name,
+                                                 V5, V6)]
 
             ## check if some circrna is still missed also after coordinate extension search
             fixed.match <-
@@ -154,9 +168,8 @@ if(file.info(orig.file)$size > 0){
                 chimout.slices$fix.coo <-
                     merge(bks.reads,
                           unfix.orig.est,
-                          by.x = c("V1", "V2", "V3", "V6"),
-                          by.y = c("V1", "start", "end",
-                                   "V6"),
+                          by.x = merge.fields,
+                          by.y = y.merge.fields,
                           all = F)[, .(V1, V2 = fixed.V2,
                                        V3 = fixed.V3, V4 = read.name,
                                        V5, V6)]
@@ -164,7 +177,7 @@ if(file.info(orig.file)$size > 0){
 
             still.missed <- fixed.match[is.na(N)]
 
-            if(nrow(still.missed) > 0){
+            if(nrow(still.missed) > 0 && arguments$stranded){
                 ## check if the still missed have a different strand in reads
                 still.missed$V6 <- sapply(still.missed$V6, switch.strand)
 

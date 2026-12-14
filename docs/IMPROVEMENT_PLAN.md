@@ -17,7 +17,7 @@ with identical tables).
 | Area | Done on `weekend-2026-12` | Still open |
 |---|---|---|
 | Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO`, hard R dependencies only, R packages installed without the user's personal R library | none |
-| Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv | D4 (licence); CIRCexplorer2+segemehl strand matching (uncommitted); `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
+| Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv; D4 (licence); CIRCexplorer2+segemehl strand matching | `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
 | PE as SE | `PE_AS_SE` option (section 4b) | items in section 4b |
 | Reproducibility | `run_info/` per run (parameters, versions, checksums, log, rebuilt targets); HISAT2 `--reorder`, BWA `-K`: identical outputs between runs and natively vs Docker | CIRI2 depends on `CPUS` (`-T`); Ubuntu/Bioconductor packages in the image float within their release |
@@ -54,7 +54,7 @@ existing links, pip targets `Precious`. **[Verified]**
 | D5 | DCC `LIN_COUNTER=dcc` strand flags | **Moot**: `LIN_COUNTER=dcc` deprecated (section 4). |
 | D6 | Duplicated mate IDs with `FIX_READ_HEADER=False` | **Fixed** (fc423b2). No effect on the test data. |
 | D7 | samtools 0.1.20 PATH swap for circRNA_finder | **Removed** (0be4f44): identical outputs. |
-| - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Uncommitted** in the working tree (phase 01 interrupted). Evaluated 2026-12-12 [Verified]: on unstranded test data CIRCexplorer2-segemehl keeps 44-68% more backsplice reads (PE read assignments 289 -> 415, SE 281 -> 454); final tables unchanged (the reads are also found by other methods); stranded runs unchanged. Needs a unit test for `get_ce2_segemehl_bks_reads.R`, then commit. |
+| - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Fixed**: unstranded data matched by coordinates only, `-s` for stranded data (`tests/test_ce2_segemehl_bks_reads.sh`). Evaluated 2026-12-12 [Verified]: on unstranded test data CIRCexplorer2-segemehl keeps 44-68% more backsplice reads (PE read assignments 289 -> 415, SE 281 -> 454); final tables unchanged (the reads are also found by other methods); stranded runs unchanged. |
 | - | `BYPASS=linear,linmap` without `LINMAPS` crashed (`defaultdict` has no `abspath`) | **Fixed** (b5b639a). |
 | - | `BYPASS=linmap` (linear part not bypassed) without `LINMAPS` | **Open** [Verified 2026-12-12, dry run]: `TypeError: list indices must be integers, not str` in `linear_quantexp.py:114` (StringTie raw counts of a sample without alignments). Should stop with a clear message. |
 
@@ -186,9 +186,9 @@ single conda env and a bioconda recipe become possible.
 1. Review and merge `weekend-2026-12` (see `docs/WEEKEND_REPORT_2026-12.md`);
    push ccp2tools 6b0a3bd and update `CCP2TOOLS_COMMIT` if the hash changes.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
-3. Release: D4 licence decision, full GPL-3.0 text, ORCIDs, tag `v0.2.0`,
-   Zenodo DOI, bio.tools, push the image (`docs/FAIR_CHECKLIST.md`).
-4. CIRCexplorer2-segemehl strand matching: test + commit the uncommitted fix.
+3. Release: ORCIDs, tag `v0.2.0`, Zenodo DOI, bio.tools, push the image
+   (`docs/FAIR_CHECKLIST.md`). Done: D4 and the full GPL-3.0 text.
+4. Done: CIRCexplorer2-segemehl strand matching (test and commit).
 5. `BYPASS=linmap` without `LINMAPS`: clear error message.
 6. Phase-01 step 2 (systematic review for silent failures, missing SCons
    dependencies, crashes in option combinations) was not done.

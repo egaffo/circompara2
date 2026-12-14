@@ -93,6 +93,12 @@ chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for 
 ## CIRI2 input without the @PG line (paths), so that -T splits do not depend on the project path
 chk  pe_unstranded 'zcat .*_bwa.sam.gz | grep -v "^@PG" > .*_bwa.sam.temp && perl .*CIRI' 'CIRI2 input SAM without @PG'
 
+## CIRCexplorer2-segemehl backsplice reads: by strand only for stranded data
+chk  pe_RF         'get_ce2_segemehl_bks_reads.R .*-o [^ ]* -s'  'CE2-segemehl reads matched by strand (RF)'
+chk  se_R          'get_ce2_segemehl_bks_reads.R .*-o [^ ]* -s'  'CE2-segemehl reads matched by strand (SE R)'
+chk  pe_unstranded 'get_ce2_segemehl_bks_reads.R '               'CE2-segemehl reads step present'
+nchk pe_unstranded 'get_ce2_segemehl_bks_reads.R .* -s'          'CE2-segemehl reads by coordinates only (unstranded)'
+
 ## gene/intron annotation (D2): gene spans from gtf_gene_spans.py, not 'grep -w gene'
 chk  pe_unstranded 'gtf_gene_spans.py -m genes .* > .*genes.gtf'  'gene spans by gtf_gene_spans.py'
 nchk pe_unstranded 'grep -w gene '                                 'no grep for gene records'

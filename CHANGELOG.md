@@ -147,6 +147,16 @@ unchanged.
   re-install ccp2tools once. Test: `tests/test_ccp2tools_source.sh`.
 
 ### Fixed
+- CIRCexplorer2-segemehl (`get_ce2_segemehl_bks_reads.R`): with unstranded
+  data, the backsplice reads were matched to the CIRCexplorer2 circRNAs also
+  by strand, so the reads aligned on the other strand were dropped (68 of 92
+  reads of a test circRNA). Reads are now matched by coordinates only and
+  get the circRNA strand; stranded data (`-s`, set from the library type)
+  keep the strand matching. **Results change** for the CIRCexplorer2-segemehl
+  read files on unstranded data: 44-68% more backsplice reads on the test
+  data (PE read assignments 289 -> 415, SE 281 -> 454); the final tables
+  (`reliable_circexp.csv`, union counts) are unchanged, as other methods
+  already counted these reads. Test: `tests/test_ce2_segemehl_bks_reads.sh`.
 - R packages and the user's personal R library: `install_ccp2tools.R`
   failed ("could not install R package(s)") when the ccp2tools dependencies
   were already in the personal library (BiocManager skipped them, and the
