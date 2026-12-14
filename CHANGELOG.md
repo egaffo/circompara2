@@ -148,7 +148,11 @@ unchanged.
 - The installer stops at the first failing step (pass `-i` for the old
   behaviour) and installs pinned versions: find_circ commit 8655dca,
   pybedtools 0.8.2, segemehl 0.3.4 from the Galaxy depot (checksum checked),
-  FastQC over https, the ccp2tools R package at a pinned commit.
+  FastQC 0.13.0 (was 0.11.9; from GitHub; its launcher needs `python3` and
+  takes `--outdir`, now used instead of `-o`; Basic Statistics drop
+  "Sequences flagged as poor quality" and add total bases and mean/median
+  length, none of which CirComPara2 reads), the ccp2tools R package at a
+  pinned commit.
 - ccp2tools source: unless `CCP2TOOLS_GIT` is set (then it is the only
   source), the installer takes the pinned commit from the first of GitHub,
   `CCP2TOOLS_LOCAL` and `../ccp2tools` (next to CirComPara2) that has it, and

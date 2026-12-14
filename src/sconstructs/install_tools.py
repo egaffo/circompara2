@@ -263,15 +263,22 @@ env.Command(os.path.join(bin_dir, "${SOURCE.file}"), TRIMMOMATIC[1], SymLink)
 
 
 # FASTQC
-FASTQC_zip = 'fastqc_v0.11.9.zip'
-## https: the http URL redirects to a malformed host name
-## ('www.bioinformatics.babraham.ac.ukprojects'), so wget fails
-FASTQC_link = 'https://www.bioinformatics.babraham.ac.uk/projects/fastqc/' + FASTQC_zip
+## FastQC >= 0.13.0 is released on GitHub (the Babraham site has the zip
+## files up to 0.12.1). Its launcher is a Python 3 script (python3 must be on
+## PATH) that takes --outdir, not -o.
+FASTQC_version = '0.13.0'
+FASTQC_zip = 'fastqc_v' + FASTQC_version + '.zip'
+FASTQC_link = 'https://github.com/s-andrews/FastQC/releases/download/v' + \
+              FASTQC_version + '/' + FASTQC_zip
 FASTQC_target = [os.path.join(tools_dir, FASTQC_zip), 
                  os.path.join(tools_dir, 'FastQC', 'fastqc')]
 #FASTQC_source = 
-FASTQC = env.Command(FASTQC_target, [], [fetch(FASTQC_link, '15510a176ef798e40325b717cac556509fb218268cfdb9a35ea6776498321369'),
-                                         'unzip  -o -u -d ${TARGETS[0].dir} ${TARGETS[0]} '\
+## the FastQC directory is emptied first, so that an update does not keep
+## the files of an older version (SHA-256 as published by GitHub for the
+## release asset)
+FASTQC = env.Command(FASTQC_target, [], [fetch(FASTQC_link, 'c9504d47752e79ecfe61691e09bf367fc3f15167ac3fe83d9e33534fffbcc301'),
+                                         'rm -rf ${TARGETS[1].dir} '\
+                                         '&& unzip -o -q -d ${TARGETS[0].dir} ${TARGETS[0]} '\
                                          '&& chmod +x ${TARGETS[1]}'])
 env.Command(os.path.join(bin_dir, "${SOURCE.file}"), FASTQC[1], SymLink)
 

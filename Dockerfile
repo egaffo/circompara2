@@ -40,7 +40,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
 
 ## Run-time packages only: Python 2.7 (CirComPara2, SCons, CIRCexplorer2, DCC,
-## TopHat2), Python 3 (bowtie2-build, bowtie2-inspect), R, Java (Trimmomatic, FastQC), Perl (CIRI2, circRNA_finder, GNU
+## TopHat2), Python 3 (bowtie2-build, bowtie2-inspect, FastQC launcher), R, Java (Trimmomatic, FastQC), Perl (CIRI2, circRNA_finder, GNU
 ## parallel), gawk (as on the systems where the pipeline is tested), pigz,
 ## unzip, and the shared libraries of the compiled tools and R packages.
 ## tini forwards docker stop / Ctrl-C to the whole pipeline (-g) and reaps

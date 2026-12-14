@@ -27,10 +27,10 @@ Execute the following commands to download and install (locally) in your system 
 You'll need some libraries and software installed in your system before starting the circompara2 installation. In a fresh Ubuntu 22.04 (Jammy) you need to install the following packages by running:
 
 ```{bash}
-sudo apt install git python2 python2-dev wget unzip pkg-config build-essential default-jre r-base-core libcurl4-openssl-dev libxml2-dev libssl-dev zlib1g-dev libbz2-dev liblzma-dev curl pigz
+sudo apt install git python2 python2-dev wget unzip pkg-config build-essential default-jre r-base-core libcurl4-openssl-dev libxml2-dev libssl-dev zlib1g-dev libbz2-dev liblzma-dev curl pigz python3
 ```
 
-`git` is needed to install the ccp2tools R package; the `-dev` libraries are
+`python3` runs the FastQC launcher (FastQC >= 0.13.0); `git` is needed to install the ccp2tools R package; the `-dev` libraries are
 needed to compile its Bioconductor dependencies. The installation was last
 verified (2026-12) on Ubuntu 22.04 with R 4.6 and Python 2.7.18. On Ubuntu
 20.04 (Focal) use `python2.7 python-is-python2 python-dev-is-python2` instead
@@ -709,7 +709,7 @@ circRNA read counts correlate with r = 0.999.
 |---------------|-------------------------------------------------------------|-------------:|
 | Scons         | <http://www.scons.org>                                      |        3.1.2 |
 | Trimmomatic   | <http://www.usadellab.org/cms/?page=trimmomatic>            |         0.39 |
-| FASTQC        | <http://www.bioinformatics.babraham.ac.uk/projects/fastqc/> |       0.11.9 |
+| FASTQC        | <http://www.bioinformatics.babraham.ac.uk/projects/fastqc/> |       0.13.0 |
 | HISAT2        | <http://ccb.jhu.edu/software/hisat2/index.shtml>            |        2.1.0 |
 | STAR          | <http://github.com/alexdobin/STAR>                          |       2.6.1e |
 | BWA           | <http://bio-bwa.sourceforge.net/>                           | 0.7.15-r1140 |
