@@ -19,6 +19,13 @@ src <- normalizePath(args[1])
 lib <- .libPaths()[1]
 dir.create(lib, recursive = TRUE, showWarnings = FALSE)
 own_libs <- unique(c(lib, .Library.site, .Library))
+## Hide the personal library also from the installers: otherwise
+## BiocManager::install() skips the packages already there ("not installed
+## when version(s) same as or greater than current"), and the check below,
+## which ignores that library, fails. .libPaths() for this session,
+## R_LIBS_USER for the R CMD INSTALL child processes.
+.libPaths(lib)
+Sys.setenv(R_LIBS_USER = file.path(tempdir(), "no-personal-library"))
 
 ncpus <- suppressWarnings(as.integer(Sys.getenv("CPUS")))
 if (is.na(ncpus)) ncpus <- 1L
