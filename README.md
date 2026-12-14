@@ -345,7 +345,7 @@ Below there is the full list of the parameters.
     PE_AS_SE: Set True to process paired-end samples as single-end reads, e.g. for degraded/fragmented RNA where trimming often discards one mate. Each mate is kept or discarded independently (with PREPROCESSOR=trimmomatic both paired and unpaired survivors are used), the reads of both mates are aligned with HISAT2 as single-end reads and given to every circRNA method as single-end reads. See "Paired-end reads processed as single-end reads" below.
         default: False
 
-    PE_AS_SE_STRIP_MATE_ID: With PE_AS_SE: also remove a trailing .1/_1 (mate 1) or .2/_2 (mate 2) from the read IDs, so that mates named e.g. SRR.1.1 and SRR.1.2 (fastq-dump --readids) count as one fragment. Off by default: the mates of such reads count as two fragments (a warning is printed). The run stops if the first reads of the two mates do not get the same ID (e.g. plain SRR.1 IDs, where the number is the spot).
+    PE_AS_SE_STRIP_MATE_ID: With PE_AS_SE: also remove a trailing .1/_1 (mate 1) or .2/_2 (mate 2) from the read IDs, so that mates named e.g. SRR.1.1 and SRR.1.2 (fastq-dump --readids) count as one fragment. Off by default: the mates of such reads count as two fragments (a warning is printed). The run stops if the first reads of the two mates do not get the same ID, or already have the same ID (e.g. plain SRR.506 IDs, where the number is the spot: the option is not needed there).
         default: False
 
     SAM_SORT_MM: Value for samtools sort -m option
@@ -651,9 +651,10 @@ to process the paired-end samples as single-end reads:
    fragments, and a warning is written in the log. Download the reads
    without `--readids`, or set `PE_AS_SE_STRIP_MATE_ID = 'True'` to remove
    a trailing `.1`/`_1` (mate 1) or `.2`/`_2` (mate 2) as well. The first
-   read of each mate file is checked, and the run stops if the two still
-   differ: with plain `SRR.<spot>` IDs, stripping would merge different
-   fragments.
+   read of each mate file is checked, and the run stops if the two IDs
+   still differ, or if they were already equal: plain `SRR.<spot>` IDs
+   need no stripping, and stripping would merge spot 1 of mate 1 with spot
+   2 of mate 2.
 3. **Alignment.** HISAT2 aligns this file as single-end reads; its
    unaligned reads go to *every* circRNA method as single-end reads
    (`CIRC_MAPPING` is ignored for these samples). StringTie quantifies the
