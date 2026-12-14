@@ -6,8 +6,8 @@ branch `weekend-2026-12` (2026-12-12; merged into `dev` and `master` on
 reproduced/tested, **[Likely]** = strong inference from code/docs,
 **[Uncertain]** = needs a check. Outcome, before/after numbers on the test
 data and the decisions to review: `docs/WEEKEND_REPORT_2026-12.md`. The
-detailed log with commands (`PROGRESS.md` of the weekend run) is not in the
-repository.
+detailed log with commands (`PROGRESS.md` of the weekend run) is
+`docs/WEEKEND_PROGRESS_2026-12.md`.
 
 ## 1. Summary
 

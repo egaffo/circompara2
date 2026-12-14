@@ -28,8 +28,9 @@ Section 5:
 - ccp2tools: 1 commit (`6b0a3bd`) on top of `ba2305e` (`bkslincount`).
 
 Tags: **[Verified]** = run/tested, **[Likely]**, **[Uncertain]**. The
-detailed log with commands and paths is `PROGRESS.md` in the weekend control
-directory. The test runs are in `$SCRATCH/runs/`.
+detailed log with commands and paths is `PROGRESS.md` of the weekend run, now
+`docs/WEEKEND_PROGRESS_2026-12.md`. The test runs were in `$SCRATCH/runs/`
+(deleted).
 
 ## 1. Final state (phase 06, branch head) [Verified]
 
