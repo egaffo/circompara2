@@ -58,6 +58,8 @@ run se_nofixheader  analysis_se 0 "FIX_READ_HEADER=False"
 run pe_RF_unstrcircs analysis   0 "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "UNSTRANDED_CIRCS=True"
 run lin_dcc         analysis    0 "LIN_COUNTER=dcc"
 run lin_typo        analysis    1 "LIN_COUNTER=bedtools"
+run lin_spliced     analysis    0 "LIN_COUNT_UNSPLICED=False"
+run lin_unspl_typo  analysis    1 "LIN_COUNT_UNSPLICED=yes"
 run bypass_lin_linmap analysis  0 "BYPASS=linear,linmap"
 ## paired-end reads processed as single-end reads (phase 03)
 run pas             analysis    0 "PE_AS_SE=True"
@@ -74,6 +76,8 @@ run pas_bp_linmap   analysis    0 "PE_AS_SE=True" "BYPASS=linear,linmap" "PREPRO
 run pas_linmaps     analysis    0 "PE_AS_SE=True" "BYPASS=linmap" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
 run pas_sp          analysis    0 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--sp 2,1"
 run pas_bad_value   analysis    1 "PE_AS_SE=yes"
+run pas_strip_id    analysis    0 "PE_AS_SE=True" "PE_AS_SE_STRIP_MATE_ID=True"
+run pas_strip_bad   analysis    1 "PE_AS_SE=True" "PE_AS_SE_STRIP_MATE_ID=1"
 run pas_R_on_pe     analysis    1 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--rna-strandness R"
 run pas_mixed_RF    analysis    1 "PE_AS_SE=True" "META=meta_mixed.csv" "HISAT2_EXTRA_PARAMS=--rna-strandness RF"
 run pas_linmaps_RF  analysis    1 "PE_AS_SE=True" "BYPASS=linmap" "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
@@ -112,19 +116,21 @@ nchk se_nofixheader 'trim_read_header.py'                                       
 ## ccp_bks_linear_counts.R; strandedness 0/1/2 as in featureCounts; circRNA
 ## IDs without strand (-n) unless the circRNAs are stranded
 lin='ccp_bks_linear_counts.R -c .*circrna_collection/unique_circ_ids.gtf.gz -b .*circrna_linexp/bam_files.tsv'
-chk  pe_unstranded    "$lin -s 0 -n -t 4 -o .*circrna_linexp/bks_lin_frag_counts.csv"  'linear counts unstranded, unstranded IDs'
-chk  se_unstranded    "$lin -s 0 -n -t "  'linear counts unstranded (SE)'
-chk  pe_RF            "$lin -s 2 -t "     'linear counts reverse-stranded for RF, stranded IDs'
-chk  pe_RF_eq         "$lin -s 2 -t "     'linear counts reverse-stranded for RF (=)'
-chk  pe_RF_allPE      "$lin -s 2 -t "     'linear counts reverse-stranded for RF (CIRC_MAPPING=PE)'
-chk  pe_FR            "$lin -s 1 -t "     'linear counts forward-stranded for FR'
-chk  se_R             "$lin -s 2 -t "     'linear counts reverse-stranded for SE R'
-chk  se_F             "$lin -s 1 -t "     'linear counts forward-stranded for SE F'
-chk  pe_RF_unstrcircs "$lin -s 2 -n -t "  'UNSTRANDED_CIRCS: unstranded IDs, both strands counted'
-chk  lin_dcc          "$lin -s 0 -n -t "  'LIN_COUNTER=dcc falls back to ccp'
+chk  pe_unstranded    "$lin -s 0 -n -u -t 4 -o .*circrna_linexp/bks_lin_frag_counts.csv"  'linear counts unstranded, unstranded IDs'
+chk  se_unstranded    "$lin -s 0 -n -u -t "  'linear counts unstranded (SE)'
+chk  pe_RF            "$lin -s 2 -u -t "     'linear counts reverse-stranded for RF, stranded IDs'
+chk  pe_RF_eq         "$lin -s 2 -u -t "     'linear counts reverse-stranded for RF (=)'
+chk  pe_RF_allPE      "$lin -s 2 -u -t "     'linear counts reverse-stranded for RF (CIRC_MAPPING=PE)'
+chk  pe_FR            "$lin -s 1 -u -t "     'linear counts forward-stranded for FR'
+chk  se_R             "$lin -s 2 -u -t "     'linear counts reverse-stranded for SE R'
+chk  se_F             "$lin -s 1 -u -t "     'linear counts forward-stranded for SE F'
+chk  pe_RF_unstrcircs "$lin -s 2 -n -u -t "  'UNSTRANDED_CIRCS: unstranded IDs, both strands counted'
+chk  lin_dcc          "$lin -s 0 -n -u -t "  'LIN_COUNTER=dcc falls back to ccp'
+chk  lin_spliced      "$lin -s 0 -n -t "  'LIN_COUNT_UNSPLICED=False: spliced fragments only'
 chk  lin_dcc          'LIN_COUNTER=dcc is deprecated'  'LIN_COUNTER=dcc deprecation message'
 nchk lin_dcc          '^DCC .* -G '       'no DCC linear counting'
 chk  lin_typo         'unknown LIN_COUNTER' 'unknown LIN_COUNTER rejected'
+chk  lin_unspl_typo   'LIN_COUNT_UNSPLICED must be True or False' 'invalid LIN_COUNT_UNSPLICED rejected'
 for cfg in pe_unstranded se_R pe_RF; do
     nchk $cfg 'bedtools coverage -counts' 'old bedtools linear counting gone'
     nchk $cfg 'parallel --pipepart'       'no chunked input for bedtools -sorted'
@@ -154,7 +160,7 @@ nchk pas            'circexplorer2_tophat_pe\|tophat_pe'               'no TopHa
 chk  pas            'fastqc [^ ]*sample_A.pe_as_se.fq.gz'                'FastQC on the stream'
 chk  pas            'get_stringtie_rawcounts.R .* -f [^ ]*sample_A.pe_as_se_fastqc/fastqc_data.txt ' 'StringTie raw counts with the stream read length'
 chk  pas            'collect_read_stats.R .* --pe_as_se'  'read statistics count reads'
-chk  pas            "$lin -s 0 -n -t "     'linear counts unstranded'
+chk  pas            "$lin -s 0 -n -u -t "     'linear counts unstranded'
 chk  pas            '^DCC .* -N '          'DCC unstranded'
 nchk pe_unstranded  "$pas"                 'option off: no stream'
 nchk pe_unstranded  '--pe_as_se'           'option off: read statistics as before'
@@ -165,13 +171,13 @@ chk  pas_RF         'tophat2 .*--library-type fr-secondstrand' 'RF: TopHat2 sens
 chk  pas_RF         '^DCC .* -ss '         'RF: DCC second-strand'
 nchk pas_RF         '^DCC .* -N '          'RF: DCC stranded'
 chk  pas_RF         'find_circ.py .*--stranded'    'RF: find_circ stranded'
-chk  pas_RF         "$lin -s 1 -t "        'RF: linear counts forward-stranded, stranded IDs'
+chk  pas_RF         "$lin -s 1 -u -t "        'RF: linear counts forward-stranded, stranded IDs'
 chk  pas_RF         'stringtie .* --fr '   'RF: StringTie --rf -> --fr'
 nchk pas_RF         'stringtie .* --rf '   'RF: no StringTie --rf'
 nchk pas_RF         'fastq_rev_comp.py'    'RF: no second reverse complement'
 chk  pas_FR         "$pas --revcomp-mate 2 -1 " 'FR: mate 2 reverse complemented'
 chk  pas_FR         'hisat2 .* --seed 1 --rna-strandness=F .* -U ' 'FR (=): HISAT2 forward-stranded single-end'
-chk  pas_FR         "$lin -s 1 -t "        'FR: linear counts forward-stranded'
+chk  pas_FR         "$lin -s 1 -u -t "        'FR: linear counts forward-stranded'
 chk  pas_trim       "$pas -1 [^ ]*readsA_1.fq.P.qtrim.gz [^ ]*readsA_1.fq.U.qtrim.gz -2 [^ ]*readsA_2.fq.P.qtrim.gz [^ ]*readsA_2.fq.U.qtrim.gz |" 'Trimmomatic: paired and unpaired survivors'
 chk  pas_trim       'trimmomatic.* PE '    'Trimmomatic PE mode'
 chk  pas_trim_RF    "$pas --revcomp-mate 1 -1 [^ ]*readsA_1.fq.P.qtrim.gz " 'Trimmomatic + RF'
@@ -189,8 +195,11 @@ nchk pas_bp_linear  '^stringtie '          'BYPASS=linear: no StringTie'
 chk  pas_bp_linmap  "trim_read_header.py -m -s '.' -f [^ ]*sample_A.pe_as_se.fq.gz" 'BYPASS=linear,linmap: circRNAs on all the trimmed reads'
 nchk pas_bp_linmap  'hisat2 '              'BYPASS=linear,linmap: no HISAT2'
 chk  pas_linmaps    "trim_read_header.py -m -s '.' -f [^ ]*sample_A.pe_as_se.fq.gz" 'LINMAPS unstranded: circRNAs on the stream'
-chk  pas_linmaps    "$lin -s 0 -n -t "     'LINMAPS unstranded: linear counts on the given BAMs'
+chk  pas_linmaps    "$lin -s 0 -n -u -t "     'LINMAPS unstranded: linear counts on the given BAMs'
 chk  pas_bad_value  'PE_AS_SE must be True or False' 'invalid value rejected'
+nchk pas            'pe_as_se_reads.py.* --strip-mate-id'   'mate IDs not stripped by default'
+chk  pas_strip_id   'pe_as_se_reads.py --strip-mate-id -1 '  'PE_AS_SE_STRIP_MATE_ID: mate IDs stripped'
+chk  pas_strip_bad  'PE_AS_SE_STRIP_MATE_ID must be True or False' 'invalid PE_AS_SE_STRIP_MATE_ID rejected'
 chk  pas_R_on_pe    'needs the paired-end library type' 'single-end strandness with PE samples rejected'
 chk  pas_mixed_RF   'mixed'                'stranded mixed SE/PE rejected'
 chk  pas_linmaps_RF 'pre-computed alignments' 'stranded LINMAPS rejected'

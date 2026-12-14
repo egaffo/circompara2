@@ -171,8 +171,9 @@ if pe_as_se:
         mate_files = [[clean_reads[0]], [clean_reads[1]]]
     revcomp_mate = {'RF': ' --revcomp-mate 1',
                     'FR': ' --revcomp-mate 2'}.get(env.get('INPUT_LIB_STRANDNESS', ''), '')
+    strip_mate_id = ' --strip-mate-id' if env.get('PE_AS_SE_STRIP_MATE_ID', False) else ''
     n1 = len(mate_files[0])
-    pe_as_se_cmd = 'set -o pipefail; pe_as_se_reads.py' + revcomp_mate + \
+    pe_as_se_cmd = 'set -o pipefail; pe_as_se_reads.py' + revcomp_mate + strip_mate_id + \
                    ' -1 ' + ' '.join(['${SOURCES[%d]}' % i for i in range(n1)]) + \
                    ' -2 ' + ' '.join(['${SOURCES[%d]}' % (n1 + i) for i in \
                                       range(len(mate_files[1]))]) + \

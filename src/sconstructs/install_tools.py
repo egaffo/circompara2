@@ -375,7 +375,7 @@ import pipes
 CCP2TOOLS_GITHUB = 'https://github.com/egaffo/ccp2tools.git'
 CCP2TOOLS_GIT = os.environ.get('CCP2TOOLS_GIT', '')
 CCP2TOOLS_COMMIT = os.environ.get('CCP2TOOLS_COMMIT',
-                                  '6b0a3bdf8cefc3972cdc4aa6dc325480a484c0c2')
+                                  'ab055e785de10d8645af82c321efbb0144d79354')
 if CCP2TOOLS_GIT:
     CCP2TOOLS_sources = [CCP2TOOLS_GIT]
 else:

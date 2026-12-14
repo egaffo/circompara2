@@ -83,7 +83,12 @@ unchanged.
   reads (`--rna-strandness F` and matching TopHat2, DCC, find_circ,
   StringTie and linear-count strand options). Read statistics count reads
   (`collect_read_stats.R --pe_as_se`). Stranded data with `LINMAPS`, or with
-  a mix of single-end and paired-end samples, is rejected. See the README.
+  a mix of single-end and paired-end samples, is rejected. Mates whose IDs
+  differ by more than a trailing `/1`/`/2` (e.g. fastq-dump `--readids`:
+  `SRR.1.1`/`SRR.1.2`) count as two fragments, and a warning is printed;
+  `PE_AS_SE_STRIP_MATE_ID=True` also strips a trailing `.1`/`_1`/`.2`/`_2`
+  (the run stops if the first reads of the two mates still differ, e.g.
+  with plain `SRR.<spot>` IDs). See the README.
   Test helpers: `tests/test_pe_as_se_reads.sh`,
   `tests/test_collect_read_stats.sh`, `tests/make_degraded_reads.py` (builds
   a degraded copy of the test reads deterministically), dry-run assertions.
@@ -102,8 +107,12 @@ unchanged.
   sample, CirComPara2 now counts the *fragments* that are *linearly spliced*
   at a backsplice end: a read has an intron (CIGAR `N`) that ends on the base
   just before the circRNA start, or starts on the base just after the
-  circRNA end. Mates of a pair count once; unspliced reads, soft-clipped
-  backsplice reads and circRNA-internal reads are not counted. With stranded
+  circRNA end, plus (by default) the unspliced fragments with an aligned
+  block across the end (read-through/intronic reads). The new option
+  `LIN_COUNT_UNSPLICED=False` counts only the spliced fragments (circRNAs
+  whose ends are not splice sites then get 0). Mates of a pair count once;
+  soft-clipped backsplice reads and circRNA-internal reads are never
+  counted. With stranded
   libraries only fragments from the circRNA strand are counted (forward for
   `F`/`FR`, reverse for `R`/`RF`). The counting is done by the
   [ccp2tools](https://github.com/egaffo/ccp2tools) R package
@@ -112,8 +121,8 @@ unchanged.
   Before, every alignment record overlapping the base flanking either end was
   counted (`bedtools coverage`), spliced or not, so pre-mRNA/intronic reads
   and both mates of a pair were counted, and the two ends were summed.
-  Counts are therefore lower and mean a different thing: compare ratios only
-  between runs of the same version.
+  Counts are therefore lower: compare ratios only between runs of the same
+  version and `LIN_COUNT_UNSPLICED` setting.
 - `ccp_bks_linexp.csv`: `circ_id` keeps the strand (`chr:start-end:strand`)
   when circRNAs are stranded, as in `reliable_circexp.csv` (before, the strand
   was dropped and the counts of the two strands were summed); new columns
@@ -208,7 +217,10 @@ unchanged.
 
 ### Known issues
 - CIRI2 results depend on `CPUS` (CIRI2 `-T` splits its input by size; reads
-  at the borders can be lost or counted twice).
+  at the borders can be lost or counted twice). CirComPara2 counts unique
+  read IDs, so only lost reads change its counts (by a read or so on the
+  test data). Kept as is for speed (maintainer decision): use the same
+  `CPUS` for runs to be compared exactly.
 - `BYPASS=linmap` (with the linear analysis) without `LINMAPS` stops with a
   Python `TypeError` instead of a clear message.
 - CIRCexplorer2 with segemehl matches backsplice reads to circRNAs also by
