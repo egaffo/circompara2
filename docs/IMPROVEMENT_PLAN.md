@@ -47,15 +47,15 @@ existing links, pip targets `Precious`. **[Verified]**
 
 | # | Issue | Outcome |
 |---|---|---|
-| D1 | `filter_and_cast_circexp.R` put 0 instead of the real count in samples below the threshold | **Fixed** (c979fe8): reliable circRNAs keep their counts in all samples. Results-changing. |
-| D2 | Host-gene/intron annotation needed `gene` records and Ensembl attributes | **Fixed** (5192968): gene spans from transcripts/exons, GENCODE `gene_type`. Results-changing (annotation labels). |
-| D3 | genePred gene names vs IDs | **Fixed** (ee92151): gene IDs in both, join by transcript ID. |
+| D1 | `filter_and_cast_circexp.R` put 0 instead of the real count in samples below the threshold | **Fixed** (3548a21): reliable circRNAs keep their counts in all samples. Results-changing. |
+| D2 | Host-gene/intron annotation needed `gene` records and Ensembl attributes | **Fixed** (1c85cd3): gene spans from transcripts/exons, GENCODE `gene_type`. Results-changing (annotation labels). |
+| D3 | genePred gene names vs IDs | **Fixed** (edb5ec4): gene IDs in both, join by transcript ID. |
 | D4 | `fasta_len.py`, `QRE_finder.py`: "any use must be approved by Enrico Gaffo" vs GPL-3.0 | **Open**: the maintainer must decide (relicense to GPL-3.0-or-later). |
 | D5 | DCC `LIN_COUNTER=dcc` strand flags | **Moot**: `LIN_COUNTER=dcc` deprecated (section 4). |
-| D6 | Duplicated mate IDs with `FIX_READ_HEADER=False` | **Fixed** (718aa5c). No effect on the test data. |
-| D7 | samtools 0.1.20 PATH swap for circRNA_finder | **Removed** (7cb4a54): identical outputs. |
+| D6 | Duplicated mate IDs with `FIX_READ_HEADER=False` | **Fixed** (fc423b2). No effect on the test data. |
+| D7 | samtools 0.1.20 PATH swap for circRNA_finder | **Removed** (0be4f44): identical outputs. |
 | - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Uncommitted** in the working tree (phase 01 interrupted). Evaluated 2026-12-12 [Verified]: on unstranded test data CIRCexplorer2-segemehl keeps 44-68% more backsplice reads (PE read assignments 289 -> 415, SE 281 -> 454); final tables unchanged (the reads are also found by other methods); stranded runs unchanged. Needs a unit test for `get_ce2_segemehl_bks_reads.R`, then commit. |
-| - | `BYPASS=linear,linmap` without `LINMAPS` crashed (`defaultdict` has no `abspath`) | **Fixed** (9e7485e). |
+| - | `BYPASS=linear,linmap` without `LINMAPS` crashed (`defaultdict` has no `abspath`) | **Fixed** (b5b639a). |
 | - | `BYPASS=linmap` (linear part not bypassed) without `LINMAPS` | **Open** [Verified 2026-12-12, dry run]: `TypeError: list indices must be integers, not str` in `linear_quantexp.py:114` (StringTie raw counts of a sample without alignments). Should stop with a clear message. |
 
 ## 4. Linear counts on the backsplice ends (circular-to-linear ratio)
@@ -141,7 +141,7 @@ pinned ccp2tools commit on GitHub.
 
 CIRI2 note **[Verified]**: CIRI2 with `-T > 1` splits the SAM file by size
 among threads; reads at the chunk borders can be listed twice or lost. Until
-46395fe the SAM kept BWA's `@PG` line (absolute paths), so the chunk borders
+e572a10 the SAM kept BWA's `@PG` line (absolute paths), so the chunk borders
 and CIRI2's results depended on the project path: native vs Docker runs gave
 86 vs 85 junction reads for HIPK3:29741-30839 in SE sample_B (83 unique reads
 in both; 83 with `-T 1`), and a read of sample_D was found only in the Docker
@@ -158,7 +158,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | Indicator | Status (2026-12-12) | Action left |
 |---|---|---|
 | F1 identifier, versioned releases | tags up to `v0.1.2.1`; `VERSION` = 0.2.0; no DOI | tag `v0.2.0`, connect GitHub to Zenodo (`docs/FAIR_CHECKLIST.md`) |
-| F2 structured metadata | `CITATION.cff`, `codemeta.json` (2e3db8a) | ORCIDs, release date, DOI |
+| F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1) | ORCIDs, release date, DOI |
 | F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
 | A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
 | A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0 | date the release |
@@ -166,7 +166,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | I1 standard formats | GTF/BED/TSV; README documents that the `.csv` tables are tab-separated | optional: rename extensions in a major release |
 | I3 dependencies machine-readable | installer pins (tool versions, checksums, pip constraints, ccp2tools commit), `codemeta.json` requirements, `run_info/<run>/tool_versions.tsv` | keep in sync per release |
 | Test data / R3 | `tests/` (dry-run of ~40 configurations, helper tests), test dataset, `tests.yml` and `docker.yml` workflows | run the workflows on GitHub once pushed |
-| Sandve 1, 2, 3 (provenance, manual steps, exact versions) | `run_info/<run>/` (8d6282d): command, parameters given/resolved, tool/package versions, checksums, log, rebuilt targets | - |
+| Sandve 1, 2, 3 (provenance, manual steps, exact versions) | `run_info/<run>/` (5a64078): command, parameters given/resolved, tool/package versions, checksums, log, rebuilt targets | - |
 | Sandve 6 (random seeds) | seeds of HISAT2/STAR/bowtie2 recorded in `parameters.json`; HISAT2 `--reorder` and BWA `-K` remove the thread-order effects | CIRI2 `-T` (section 5) |
 
 ## 7. Python 3 migration (next phase, not started)
