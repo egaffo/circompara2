@@ -4,8 +4,10 @@
 ## (ccp2tools::write_lin_bks_counts()): a fragment is counted at an end of a
 ## circRNA when one of its reads has an intron (CIGAR N) that ends on the base
 ## just before the circRNA start, or starts on the base just after the
-## circRNA end. Unspliced reads, soft-clipped backsplice reads and
-## circRNA-internal reads are not counted; mates of a pair count once.
+## circRNA end. With -u, unspliced fragments with an aligned block across a
+## circRNA end (read-through/intronic reads) are counted too. Soft-clipped
+## backsplice reads and circRNA-internal reads are never counted; mates of a
+## pair count once.
 ##
 ## Output (ccp2tools stored format, recycled by ccp2tools::combine_ccp2_runs()):
 ## sample_id, circ_id (BED coordinates: chr:start0-end[:strand]), lin_start,

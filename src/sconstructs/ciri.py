@@ -68,6 +68,9 @@ ciri_target = os.path.join(out_dir, env['SAMPLE'] + '_ciri.out')
 ## moved the borders: the same data gave different CIRI2 results in different
 ## directories (e.g. native vs Docker /data runs). Without @PG the file, and
 ## so the result for a given CPUS value, does not depend on the paths.
+## -T stays $CPUS (maintainer decision, 2026-12-14): results still depend on
+## CPUS; duplicated reads are removed when counting unique read IDs, lost
+## reads are not recovered (documented in the README, Reproducibility).
 ciri_cmd = ' && '.join(['set -o pipefail',
                         'zcat ${SOURCES[0].abspath} | grep -v "^@PG" > ${SOURCES[0].filebase}.temp',
                         'perl $CIRI -T $( $CPUS $) -I ${SOURCES[0].filebase}.temp '\

@@ -333,6 +333,9 @@ Below there is the full list of the parameters.
     LIN_COUNTER: The method to count the linear fragments on the backsplice ends (for the circular-to-linear ratio). Only [ccp] is available (ccp2tools R package); [dcc] is deprecated and replaced by [ccp].
         default: ccp
 
+    LIN_COUNT_UNSPLICED: Linear fragments on the backsplice ends (for the circular-to-linear ratio, ccp_bks_linexp.csv). True: count both the fragments linearly spliced at a circRNA end and the unspliced fragments that cross it (read-through/intronic reads, e.g. pre-mRNA). False: count only the linearly spliced fragments (circRNAs whose ends are not splice sites then get 0).
+        default: True
+
     FIX_READ_HEADER: Trim FASTQ headers to the read ids. Recommended when processing SRA datasets.
         default: True
 
@@ -340,6 +343,9 @@ Below there is the full list of the parameters.
         default: False
 
     PE_AS_SE: Set True to process paired-end samples as single-end reads, e.g. for degraded/fragmented RNA where trimming often discards one mate. Each mate is kept or discarded independently (with PREPROCESSOR=trimmomatic both paired and unpaired survivors are used), the reads of both mates are aligned with HISAT2 as single-end reads and given to every circRNA method as single-end reads. See "Paired-end reads processed as single-end reads" below.
+        default: False
+
+    PE_AS_SE_STRIP_MATE_ID: With PE_AS_SE: also remove a trailing .1/_1 (mate 1) or .2/_2 (mate 2) from the read IDs, so that mates named e.g. SRR.1.1 and SRR.1.2 (fastq-dump --readids) count as one fragment. Off by default: the mates of such reads count as two fragments (a warning is printed). The run stops if the first reads of the two mates do not get the same ID (e.g. plain SRR.1 IDs, where the number is the spot).
         default: False
 
     SAM_SORT_MM: Value for samtools sort -m option
@@ -405,7 +411,7 @@ recorded in `run_info` (see [Reproducibility](#reproducibility)).
 
 -   Statistics on the read filtering steps and alignments can be found into `read_statistics` directory. A report is saved in the `processing_and_mapped_read_counts.csv` file.  
 -   Results regarding circRNAs (expression matrices, etc.) will be saved into the `circular_expression/circrna_analyze` directory: the reliable circRNA expression matrix is in the `reliable_circexp.csv` file; gene annotation associated to the circRNAs is stored in the files under the `circular_expression/circrna_collection/circrna_gene_annotation` directory.  
--   The linear expression at the circRNA backsplice ends is saved in the `circular_expression/circrna_analyze/ccp_bks_linexp.csv` file, to compute circular-to-linear ratios. For each circRNA (`circ_id`, BED coordinates as in `reliable_circexp.csv`, with the strand for stranded circRNAs) and sample, `lin.reads` is the number of *fragments* (read pairs count once) that are *linearly spliced* at a backsplice end: a read has an intron that ends on the base just before the circRNA start (`lin_start`) or starts on the base just after the circRNA end (`lin_end`). Unspliced reads (e.g. pre-mRNA), backsplice reads and reads inside the circRNA are not counted. With stranded libraries only fragments from the circRNA strand are counted. The same counts, in the format used by the [ccp2tools](https://github.com/egaffo/ccp2tools) R package to combine projects, are in `circular_expression/circrna_linexp/bks_lin_frag_counts.csv`. Versions before 2026-12 counted every read overlapping the base next to either end, spliced or not: those values are not comparable with the current ones.  
+-   The linear expression at the circRNA backsplice ends is saved in the `circular_expression/circrna_analyze/ccp_bks_linexp.csv` file, to compute circular-to-linear ratios. For each circRNA (`circ_id`, BED coordinates as in `reliable_circexp.csv`, with the strand for stranded circRNAs) and sample, `lin.reads` is the number of linear *fragments* (read pairs count once) at a backsplice end (`lin_start`: circRNA start, `lin_end`: circRNA end). Two kinds of fragments are counted: (i) fragments *linearly spliced* at the end, i.e. a read has an intron that ends on the base just before the circRNA start or starts on the base just after the circRNA end; (ii) unspliced fragments with an aligned block that crosses the end, i.e. covers both the first (last) circRNA base and the base before (after) it (read-through/intronic reads, e.g. pre-mRNA). Set `LIN_COUNT_UNSPLICED=False` to count only (i): circRNAs whose ends are not splice sites then get `lin.reads = 0`. Backsplice reads (also when soft-clipped at the junction) and reads inside the circRNA are never counted. The setting used is in the `count_unspliced` column of `bks_lin_frag_counts.csv`. With stranded libraries only fragments from the circRNA strand are counted. The same counts, in the format used by the [ccp2tools](https://github.com/egaffo/ccp2tools) R package to combine projects, are in `circular_expression/circrna_linexp/bks_lin_frag_counts.csv`. Versions before 2026-12 counted every read overlapping the base next to either end, spliced or not: those values are not comparable with the current ones.  
 -   Gene expression values for each gene and sample will be saved in the `linear_expression/linear_quantexp/geneexp/` directory: `gene_expression_FPKM_table.csv` file reports FPKMs and `gene_expression_analysis.html` file reports summary analysis.  
 -   Linear transcript sequences are saved as a multi-FASTA file into the `linear_expression/transcript_sequences` directory.
 -   How the results were produced (command line, log, parameters, tool versions, checksums) is recorded in the `run_info` directory: see [Reproducibility](#reproducibility).
@@ -478,9 +484,13 @@ Random seeds: HISAT2 (`--seed 123`), STAR (`--runRNGseed 123`) and Bowtie2
 the index builders use seed 1. The other tools have no random component
 controlled by CirComPara2. HISAT2 runs with `--reorder` and BWA-MEM with a
 fixed batch size (`-K`), so their output does not depend on the thread
-order or on `CPUS`. CIRI2 still depends on `CPUS` (its `-T` threads split the
-input by size and reads at the borders can be lost or counted twice), and
-segemehl and CIRI2 write some outputs in a thread-dependent row order.
+order or on `CPUS`. CIRI2 runs with `-T $CPUS`, so its results depend on
+`CPUS`: CIRI2 splits its input SAM by size among the threads, and reads at
+the borders of the pieces can be counted twice or lost. CirComPara2 counts
+the unique backsplice read IDs, so reads listed twice do not change its
+counts, but a lost read can: on the test data a circRNA count changed by
+one read. Use the same `CPUS` value for runs you want to compare exactly.
+Segemehl and CIRI2 write some outputs in a thread-dependent row order.
 Repeated runs of the test data, and native vs Docker runs, gave identical
 files after sorting, except the order of read IDs within CIRI2 rows.
 
@@ -635,7 +645,15 @@ to process the paired-end samples as single-end reads:
    counts on the backsplice ends still count fragments. In the circRNA
    detection input the mate number becomes a read ID suffix (`<id>\1`,
    `<id>\2`), and the circRNA read counts merge the two mates of a fragment
-   when both are found, as for paired-end samples.
+   when both are found, as for paired-end samples. Only a trailing `/1` or
+   `/2` is removed from the read IDs: mates named differently, such as
+   `SRR.1.1` and `SRR.1.2` (fastq-dump `--readids`), count as two
+   fragments, and a warning is written in the log. Download the reads
+   without `--readids`, or set `PE_AS_SE_STRIP_MATE_ID = 'True'` to remove
+   a trailing `.1`/`_1` (mate 1) or `.2`/`_2` (mate 2) as well. The first
+   read of each mate file is checked, and the run stops if the two still
+   differ: with plain `SRR.<spot>` IDs, stripping would merge different
+   fragments.
 3. **Alignment.** HISAT2 aligns this file as single-end reads; its
    unaligned reads go to *every* circRNA method as single-end reads
    (`CIRC_MAPPING` is ignored for these samples). StringTie quantifies the

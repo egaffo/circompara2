@@ -262,6 +262,14 @@ vars.Add('LIN_COUNTER',
          'with a read linearly spliced at the circRNA start or end '\
          '(ccp2tools R package). [dcc] is deprecated and replaced by [ccp]', 
          'ccp')
+vars.Add('LIN_COUNT_UNSPLICED',
+         'Linear fragments on the backsplice ends (for the circular-to-linear '\
+         'ratio, ccp_bks_linexp.csv). True: count both the fragments linearly '\
+         'spliced at a circRNA end and the unspliced fragments that cross it '\
+         '(read-through/intronic reads, e.g. pre-mRNA). False: count only the '\
+         'linearly spliced fragments (circRNAs whose ends are not splice sites '\
+         'then get 0)',
+         'True')
 vars.Add('FIX_READ_HEADER', 
          'Trim FASTQ headers to the read ids. '\
          'Recommended when processing SRA datasets', 
@@ -286,6 +294,14 @@ vars.Add('PE_AS_SE',
          '--fr) and of the linear backsplice counts are set accordingly. Not '\
          'supported: stranded data with LINMAPS or with a mix of single-end and '\
          'paired-end samples. No effect on single-end samples',
+         'False')
+vars.Add('PE_AS_SE_STRIP_MATE_ID',
+         'With PE_AS_SE: also remove a trailing .1/_1 (mate 1) or .2/_2 (mate 2) '\
+         'from the read IDs, so that mates named e.g. SRR.1.1 and SRR.1.2 '\
+         '(fastq-dump --readids) count as one fragment. Off by default: the '\
+         'mates of such reads count as two fragments (a warning is printed). '\
+         'The run stops if the first reads of the two mates do not get the '\
+         'same ID (e.g. plain SRR.1 IDs, where the number is the spot)',
          'False')
 
 ## provenance (run_info/)
@@ -408,6 +424,24 @@ elif str(env['PE_AS_SE']).lower() == 'false':
     env.Replace(PE_AS_SE = False)
 else:
     print('Error: PE_AS_SE must be True or False, not "' + str(env['PE_AS_SE']) + '"')
+    Exit(1)
+
+if str(env['LIN_COUNT_UNSPLICED']).lower() == 'true':
+    env.Replace(LIN_COUNT_UNSPLICED = True)
+elif str(env['LIN_COUNT_UNSPLICED']).lower() == 'false':
+    env.Replace(LIN_COUNT_UNSPLICED = False)
+else:
+    print('Error: LIN_COUNT_UNSPLICED must be True or False, not "' + \
+          str(env['LIN_COUNT_UNSPLICED']) + '"')
+    Exit(1)
+
+if str(env['PE_AS_SE_STRIP_MATE_ID']).lower() == 'true':
+    env.Replace(PE_AS_SE_STRIP_MATE_ID = True)
+elif str(env['PE_AS_SE_STRIP_MATE_ID']).lower() == 'false':
+    env.Replace(PE_AS_SE_STRIP_MATE_ID = False)
+else:
+    print('Error: PE_AS_SE_STRIP_MATE_ID must be True or False, not "' + \
+          str(env['PE_AS_SE_STRIP_MATE_ID']) + '"')
     Exit(1)
 
 ## linear fragments on the backsplice ends: one method left

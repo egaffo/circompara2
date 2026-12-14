@@ -5,6 +5,8 @@ For each circRNA and sample, count the fragments that are linearly spliced
 on the backsplice ends: a read has an intron ending on the base just before
 the circRNA start, or starting on the base just after the circRNA end
 (ccp2tools::write_lin_bks_counts(), called by ccp_bks_linear_counts.R).
+With LIN_COUNT_UNSPLICED (default) the unspliced fragments with an aligned
+block across a circRNA end (read-through/intronic reads) are counted too.
 Mates of a pair count once (fragments are identified by read name), so
 single-end and paired-end samples need no different setting.
 
@@ -35,6 +37,7 @@ env['CIRCOMPARA_HOME'] = env['ENV']['CIRCOMPARA_HOME']
 
 env.SetDefault(LIN_COUNTER = 'ccp')
 env.SetDefault(UNSTRANDED_CIRCS = False)
+env.SetDefault(LIN_COUNT_UNSPLICED = True)
 env.SetDefault(CPUS = 1)
 
 if 'LIB_STRANDNESS' not in env:
@@ -73,8 +76,10 @@ bam_list = env.Command('bam_files.tsv',
 ## the file content depends on the sample names too
 env.Depends(bam_list, env.Value(samples))
 
+count_unspliced = ' -u' if env['LIN_COUNT_UNSPLICED'] else ''
+
 linexp_cmd = 'ccp_bks_linear_counts.R -c ${SOURCES[0]} -b ${SOURCES[1]} '\
-             '-s ' + str(strand_specific) + no_strand_in_ids + \
+             '-s ' + str(strand_specific) + no_strand_in_ids + count_unspliced + \
              ' -t $CPUS -o $TARGET'
 linexp = env.Command('bks_lin_frag_counts.csv',
                      [env['CIRCRNAS'], bam_list,

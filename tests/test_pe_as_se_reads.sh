@@ -68,4 +68,37 @@ if printf '@r1 x\nA\n+\nI\n' | $th -m -s '\' -f - > /dev/null 2>&1; then
 else
     echo "ok   trim_read_header -m rejects a header without mate number"
 fi
+## mate IDs with a .1/.2 suffix (fastq-dump --readids): kept by default (with a
+## warning), merged with --strip-mate-id
+printf '@SRR9.1.1 a\nAC\n+\nII\n@SRR9.2.1\nGT\n+\nII\n' > "$tmp/rid1.fq"
+printf '@SRR9.1.2 b\nCA\n+\nII\n@SRR9.2.2\nTG\n+\nII\n' > "$tmp/rid2.fq"
+err=$($pas -1 "$tmp/rid1.fq" -2 "$tmp/rid2.fq" 2>&1 >/dev/null)
+check "readids: IDs kept by default" "$($pas -1 "$tmp/rid1.fq" -2 "$tmp/rid2.fq" 2>/dev/null | heads)" \
+      '@SRR9.1.1 1 a|@SRR9.2.1 1|@SRR9.1.2 2 b|@SRR9.2.2 2|'
+check "readids: warning suggests PE_AS_SE_STRIP_MATE_ID" \
+      "$(echo "$err" | grep -c 'warning: .*PE_AS_SE_STRIP_MATE_ID')" '1'
+check "readids: --strip-mate-id merges the mates" \
+      "$($pas --strip-mate-id -1 "$tmp/rid1.fq" -2 "$tmp/rid2.fq" | heads)" \
+      '@SRR9.1 1 a|@SRR9.2 1|@SRR9.1 2 b|@SRR9.2 2|'
+printf '@S_7_1\nAC\n+\nII\n' > "$tmp/us1.fq"; printf '@S_7_2\nCA\n+\nII\n' > "$tmp/us2.fq"
+check "readids: --strip-mate-id with _1/_2" \
+      "$($pas --strip-mate-id -1 "$tmp/us1.fq" -2 "$tmp/us2.fq" | heads)" '@S_7 1|@S_7 2|'
+check "Casava IDs: --strip-mate-id changes nothing, no warning" \
+      "$($pas --strip-mate-id -1 "$tmp/m1.P.fq.gz" -2 "$tmp/m2.P.fq.gz" 2>&1 | heads)" \
+      '@r1 1 1:N:0:AC len=4|@r2 1|@r1 2 2:N:0:AC len=4|@r2 2|'
+## plain fastq-dump IDs (SRR.<spot>, same in both mates): stripping would
+## merge spot 1 of mate 1 with spot 2 of mate 2, so it is refused
+printf '@SRR9.1\nAC\n+\nII\n@SRR9.2\nGT\n+\nII\n' > "$tmp/spot1.fq"
+printf '@SRR9.1\nCA\n+\nII\n@SRR9.2\nTG\n+\nII\n' > "$tmp/spot2.fq"
+if $pas --strip-mate-id -1 "$tmp/spot1.fq" -2 "$tmp/spot2.fq" > /dev/null 2>&1; then
+    echo "FAIL --strip-mate-id accepted spot-numbered IDs"; fail=1
+else
+    echo "ok   --strip-mate-id refuses spot-numbered IDs"
+fi
+check "spot-numbered IDs: no warning by default" \
+      "$($pas -1 "$tmp/spot1.fq" -2 "$tmp/spot2.fq" 2>&1 >/dev/null | wc -l | tr -d ' ')" '0'
+check "readids: trim_read_header -m after --strip-mate-id" \
+      "$($pas --strip-mate-id -1 "$tmp/rid1.fq" -2 "$tmp/rid2.fq" | $th -m -s '\' -f - | heads)" \
+      '@SRR9.1\1|@SRR9.2\1|@SRR9.1\2|@SRR9.2\2|'
+
 exit $fail

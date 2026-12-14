@@ -22,7 +22,7 @@ with identical tables).
 | Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv; D4 (licence); CIRCexplorer2+segemehl strand matching | `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
 | PE as SE | `PE_AS_SE` option (section 4b) | items in section 4b |
-| Reproducibility | `run_info/` per run (parameters, versions, checksums, log, rebuilt targets); HISAT2 `--reorder`, BWA `-K`: identical outputs between runs and natively vs Docker | CIRI2 depends on `CPUS` (`-T`); Ubuntu/Bioconductor packages in the image float within their release |
+| Reproducibility | `run_info/` per run (parameters, versions, checksums, log, rebuilt targets); HISAT2 `--reorder`, BWA `-K`: identical outputs between runs and natively vs Docker | CIRI2 depends on `CPUS` (`-T`, documented); Ubuntu/Bioconductor packages in the image float within their release |
 | Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | publish the image (`docs/FAIR_CHECKLIST.md`); CI workflows never run on GitHub |
 | FAIR | `VERSION`, `CHANGELOG.md`, `CITATION.cff`, `codemeta.json`, CI workflows, README (outputs, reproducibility, tests, citation) | DOI, bio.tools, ORCIDs, full GPL text, release tag (section 6) |
 
@@ -95,17 +95,19 @@ the first of GitHub, `CCP2TOOLS_LOCAL` and `../ccp2tools` that has the commit
 from a local clone.
 `LIN_COUNTER=dcc` is deprecated (warning, ccp used).
 
-**To do**: push ccp2tools branch `bkslincount` (commit 6b0a3bd) and
-update the default `CCP2TOOLS_COMMIT` if its hash changes; consider trimming
-ccp2tools' heavy Imports (loading takes ~20 s and prints 16 "replacing
-previous import" warnings).
+**To do**: push ccp2tools branch `bkslincount` (commit ab055e7, which also
+removes 15 of the 16 "replacing previous import" warnings; loading still
+takes ~20 s, Bioconductor) and update the default `CCP2TOOLS_COMMIT` if its
+hash changes.
 
 ## 4b. Paired-end reads processed as single-end (`PE_AS_SE`, 2026-12)
 
 Implemented (see README section and CHANGELOG). Open items:
 - Mate IDs that differ by more than a trailing `/1` `/2` (e.g. fastq-dump
-  `--readids`: `SRR.1.1` / `SRR.1.2`) are not recognised as one fragment:
-  counted twice in fragment-level counts.
+  `--readids`: `SRR.1.1` / `SRR.1.2`): decided 2026-12-14, counted as two
+  fragments by default (warning in the log); `PE_AS_SE_STRIP_MATE_ID=True`
+  merges them. The same IDs are not merged in plain paired-end mode either
+  (`trim_read_header.py` appends the mate suffix to the whole ID).
 - A `--library-type` set by the user in `TOPHAT_PARAMS` is kept as given;
   with `PE_AS_SE` on stranded data the reads are sense (`fr-secondstrand`),
   so a value describing the original library would be wrong.
@@ -151,8 +153,9 @@ and CIRI2's results depended on the project path: native vs Docker runs gave
 86 vs 85 junction reads for HIPK3:29741-30839 in SE sample_B (83 unique reads
 in both; 83 with `-T 1`), and a read of sample_D was found only in the Docker
 run. The `@PG` line is now removed (native and Docker inputs byte-identical,
-identical results). Still open: CIRI2 results depend on `CPUS` (`-T`); use
-`-T 1` if exact independence from the thread number matters (slower).
+identical results). CIRI2 results still depend on `CPUS` (`-T`): kept on
+purpose (maintainer decision 2026-12-14, for speed) and documented in the
+README; `-T 1` would remove the dependence (slower).
 
 ## 6. FAIR
 
@@ -172,7 +175,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | I3 dependencies machine-readable | installer pins (tool versions, checksums, pip constraints, ccp2tools commit), `codemeta.json` requirements, `run_info/<run>/tool_versions.tsv` | keep in sync per release |
 | Test data / R3 | `tests/` (dry-run of ~40 configurations, helper tests), test dataset, `tests.yml` and `docker.yml` workflows | run the workflows on GitHub once pushed |
 | Sandve 1, 2, 3 (provenance, manual steps, exact versions) | `run_info/<run>/` (5a64078): command, parameters given/resolved, tool/package versions, checksums, log, rebuilt targets | - |
-| Sandve 6 (random seeds) | seeds of HISAT2/STAR/bowtie2 recorded in `parameters.json`; HISAT2 `--reorder` and BWA `-K` remove the thread-order effects | CIRI2 `-T` (section 5) |
+| Sandve 6 (random seeds) | seeds of HISAT2/STAR/bowtie2 recorded in `parameters.json`; HISAT2 `--reorder` and BWA `-K` remove the thread-order effects | CIRI2 `-T` (section 5, documented) |
 
 ## 7. Python 3 migration (next phase, not started)
 
@@ -187,7 +190,7 @@ single conda env and a bioconda recipe become possible.
 
 1. Push `dev` and `master` (`weekend-2026-12` was merged into both on
    2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md` on `dev`) and ccp2tools
-   `bkslincount` (6b0a3bd); update `CCP2TOOLS_COMMIT` if the hash changes.
+   `bkslincount` (ab055e7); update `CCP2TOOLS_COMMIT` if the hash changes.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
 3. Release: release date, tag `v0.2.0`, Zenodo DOI, bio.tools, push the
    image (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
@@ -195,6 +198,9 @@ single conda env and a bioconda recipe become possible.
 5. `BYPASS=linmap` without `LINMAPS`: clear error message.
 6. Phase-01 step 2 (systematic review for silent failures, missing SCons
    dependencies, crashes in option combinations) was not done.
-7. CIRI2 `-T` dependence on `CPUS`: decide (`-T 1` or document).
-8. PE_AS_SE open items (section 4b), ccp2tools load time/warnings.
+7. CIRI2 `-T` dependence on `CPUS`: decided 2026-12-14, keep `-T $CPUS` and
+   document it (README, Reproducibility; CHANGELOG known issues).
+8. PE_AS_SE open items (section 4b). ccp2tools: the 15 import-conflict
+   warnings are fixed (decided 2026-12-14: conflicts only); the ~20 s load
+   time is Bioconductor's and stays.
 9. Python 3 migration (section 7).
