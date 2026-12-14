@@ -8,7 +8,8 @@ All notable changes to CirComPara2 are documented here. The format follows
 
 ## [0.2.0] - not yet released
 
-Prepared in the 2026-12 maintenance (branch `weekend-2026-12`; the tag
+Prepared in the 2026-12 maintenance (branch `weekend-2026-12`, merged
+into `dev` and `master` on 2026-12-14; the tag
 `v0.2.0` is to be created by the maintainer). Changes since 0.1.2.1 / `dev`
 7d4c131. **Results change** for: intron/host-gene annotation labels,
 `reliable_circexp.csv` cells of circRNAs reliable in another sample (D1),

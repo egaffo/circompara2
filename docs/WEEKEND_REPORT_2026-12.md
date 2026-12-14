@@ -2,6 +2,27 @@
 
 Branch `weekend-2026-12` in both repositories; nothing was pushed or merged.
 
+**Status on 2026-12-14** (after this report; nothing pushed yet). Both
+`weekend-2026-12` branches were merged by fast-forward and deleted; read the
+branch name below as `dev`. The commit hashes in this report are those after
+the author of the 10 handoff commits was set to Enrico Gaffo (b0e3328).
+Section 5:
+- 1: the branch as reported is `7d4c131..266ccff` (47 commits).
+- 2: the CIRCexplorer2-segemehl change was committed with a test (4af7a37).
+- 3: the scratch worktree was removed; ccp2tools `weekend-2026-12` was
+  fast-forwarded into `bkslincount` (6b0a3bd, hash unchanged), not pushed.
+  Until it is on GitHub, the installer takes the commit from a local clone
+  (`CCP2TOOLS_LOCAL` or `../ccp2tools`, 59bbd5f).
+- 4: `dev` and `master` were fast-forwarded to 4af7a37 (the 47 commits plus
+  a3c6af3, b0e3328, 59bbd5f, 4e05741, 08af84d, 4af7a37).
+- 5: D4 and the full GPL-3.0 text are done (a3c6af3); ORCIDs, release
+  date, tag, Zenodo DOI and bio.tools are still open.
+- 6: `circompara2:dev` was built from 4af7a37 and runs the PE test data;
+  the old images were removed; nothing was pushed to a registry.
+- 7: the scratch directory was deleted.
+- Installer: R packages are installed without the user's personal R library
+  (4e05741, 08af84d).
+
 - CirComPara2: 47 commits on top of `7d4c131` (= `dev`; the branch can be
   fast-forwarded onto `dev`).
 - ccp2tools: 1 commit (`6b0a3bd`) on top of `ba2305e` (`bkslincount`).
@@ -138,7 +159,7 @@ constraints (22d1ea5: same versions).
 
 1. **Review in this order.** Start with the results-changing commits in
    section 3 (7d635c0 first), then the decisions in section 4, then the rest
-   (`git log --stat 7d4c131..weekend-2026-12`). The before/after numbers for
+   (`git log --stat 7d4c131..266ccff`). The before/after numbers for
    the commit messages that mention "PROGRESS.md" are in section 3 of this
    report.
 2. **Working tree.** `$CCP2_REPO` still has phase 01's **uncommitted**

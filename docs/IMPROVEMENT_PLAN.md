@@ -1,7 +1,8 @@
 # CirComPara2: robustness, packaging and FAIR plan
 
 Started 2026-12-10 (Thursday handoff, `fair-robustness`), continued on the
-branch `weekend-2026-12` (2026-12-12). Evidence tags: **[Verified]** =
+branch `weekend-2026-12` (2026-12-12; merged into `dev` and `master` on
+2026-12-14). Evidence tags: **[Verified]** =
 reproduced/tested, **[Likely]** = strong inference from code/docs,
 **[Uncertain]** = needs a check. Outcome, before/after numbers on the test
 data and the decisions to review: `docs/WEEKEND_REPORT_2026-12.md`. The
@@ -14,7 +15,7 @@ Status on 2026-12-12 (branch head, phase 06 checks: all tests pass; PE, SE,
 stranded RF/R and PE_AS_SE test runs exit 0 natively and in the Docker image
 with identical tables).
 
-| Area | Done on `weekend-2026-12` | Still open |
+| Area | Done in the 2026-12 maintenance | Still open |
 |---|---|---|
 | Installer | segemehl/FastQC URLs, pybedtools pin, idempotent re-runs, fail-fast, ccp2tools package, SHA-256 of all downloads, pip constraints file, `CCP2_CRAN_REPO`, hard R dependencies only, R packages installed without the user's personal R library | none |
 | Bugs | Thursday fixes ported (intron annotation #17, strand handling, pipefail, ...); D1, D2, D3, D6, D7 resolved; `BYPASS=linear,linmap` crash; `filter_segemehl.R` first record; CIRI2 `@PG`; `-h` without meta.csv; D4 (licence); CIRCexplorer2+segemehl strand matching | `BYPASS=linmap` without `LINMAPS` (section 3); phase-01 systematic code review (step 2) not done |
@@ -93,7 +94,7 @@ the first of GitHub, `CCP2TOOLS_LOCAL` and `../ccp2tools` that has the commit
 from a local clone.
 `LIN_COUNTER=dcc` is deprecated (warning, ccp used).
 
-**To do**: push ccp2tools branch `weekend-2026-12` (commit 6b0a3bd) and
+**To do**: push ccp2tools branch `bkslincount` (commit 6b0a3bd) and
 update the default `CCP2TOOLS_COMMIT` if its hash changes; consider trimming
 ccp2tools' heavy Imports (loading takes ~20 s and prints 16 "replacing
 previous import" warnings).
@@ -183,8 +184,9 @@ single conda env and a bioconda recipe become possible.
 
 ## 8. What is left (suggested order)
 
-1. Review and merge `weekend-2026-12` (see `docs/WEEKEND_REPORT_2026-12.md`);
-   push ccp2tools 6b0a3bd and update `CCP2TOOLS_COMMIT` if the hash changes.
+1. Push `dev` and `master` (`weekend-2026-12` was merged into both on
+   2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md`) and ccp2tools
+   `bkslincount` (6b0a3bd); update `CCP2TOOLS_COMMIT` if the hash changes.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
 3. Release: ORCIDs, tag `v0.2.0`, Zenodo DOI, bio.tools, push the image
    (`docs/FAIR_CHECKLIST.md`). Done: D4 and the full GPL-3.0 text.
