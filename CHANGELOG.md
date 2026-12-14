@@ -117,7 +117,9 @@ unchanged.
   `F`/`FR`, reverse for `R`/`RF`). The counting is done by the
   [ccp2tools](https://github.com/egaffo/ccp2tools) R package
   (`write_lin_bks_counts()`), which the installer now installs at a pinned
-  commit (`CCP2TOOLS_GIT`, `CCP2TOOLS_COMMIT` to change it).
+  commit, release 0.3.0 (`CCP2TOOLS_GIT`, `CCP2TOOLS_COMMIT` to change it).
+  ccp2tools 0.3.0 also counts unspliced fragments by default, so
+  `combine_ccp2_runs()` reuses the counts stored by default runs.
   Before, every alignment record overlapping the base flanking either end was
   counted (`bedtools coverage`), spliced or not, so pre-mRNA/intronic reads
   and both mates of a pair were counted, and the two ends were summed.

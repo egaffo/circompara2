@@ -94,10 +94,10 @@ the first of GitHub, `CCP2TOOLS_LOCAL` and `../ccp2tools` that has the commit
 from a local clone.
 `LIN_COUNTER=dcc` is deprecated (warning, ccp used).
 
-**To do**: push ccp2tools branch `bkslincount` (commit ab055e7, which also
-removes 15 of the 16 "replacing previous import" warnings; loading still
-takes ~20 s, Bioconductor) and update the default `CCP2TOOLS_COMMIT` if its
-hash changes.
+The default `CCP2TOOLS_COMMIT` is ccp2tools release 0.3.0 (`685b010`, tag
+`v0.3.0`; it also removes 15 of the 16 "replacing previous import" warnings;
+loading still takes ~20 s, Bioconductor). **To do**: push ccp2tools `master`
+and tag `v0.3.0` to GitHub (on tigro since 2026-12-15).
 
 ## 4b. Paired-end reads processed as single-end (`PE_AS_SE`, 2026-12)
 
@@ -189,7 +189,7 @@ single conda env and a bioconda recipe become possible.
 
 1. Push `dev` and `master` (`weekend-2026-12` was merged into both on
    2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md`) and ccp2tools
-   `bkslincount` (ab055e7); update `CCP2TOOLS_COMMIT` if the hash changes.
+   `master` with tag `v0.3.0` (`685b010`, the pinned commit) to GitHub.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
 3. Release: release date, tag `v0.2.0`, Zenodo DOI, bio.tools, push the
    image (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
