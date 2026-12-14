@@ -213,7 +213,7 @@ unchanged.
   Python `TypeError` instead of a clear message.
 - CIRCexplorer2 with segemehl matches backsplice reads to circRNAs also by
   strand in unstranded data, which can drop reads (a fix is proposed but not
-  committed: see `docs/WEEKEND_REPORT_2026-12.md`).
+  committed: see `docs/WEEKEND_REPORT_2026-12.md` on the `dev` branch).
 
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,

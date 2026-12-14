@@ -7,7 +7,8 @@ reproduced/tested, **[Likely]** = strong inference from code/docs,
 **[Uncertain]** = needs a check. Outcome, before/after numbers on the test
 data and the decisions to review: `docs/WEEKEND_REPORT_2026-12.md`. The
 detailed log with commands (`PROGRESS.md` of the weekend run) is
-`docs/WEEKEND_PROGRESS_2026-12.md`.
+`docs/WEEKEND_PROGRESS_2026-12.md`. Both files are kept on the `dev` branch
+only.
 
 ## 1. Summary
 
@@ -185,7 +186,7 @@ single conda env and a bioconda recipe become possible.
 ## 8. What is left (suggested order)
 
 1. Push `dev` and `master` (`weekend-2026-12` was merged into both on
-   2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md`) and ccp2tools
+   2026-12-14, see `docs/WEEKEND_REPORT_2026-12.md` on `dev`) and ccp2tools
    `bkslincount` (6b0a3bd); update `CCP2TOOLS_COMMIT` if the hash changes.
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
 3. Release: release date, tag `v0.2.0`, Zenodo DOI, bio.tools, push the
