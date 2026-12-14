@@ -220,7 +220,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "ccp2tools (R package, https://github.com/egaffo/ccp2tools)",
-      "softwareVersion": "pinned commit in src/sconstructs/install_tools.py"
+      "softwareVersion": "0.3.0 (commit pinned in src/sconstructs/install_tools.py)"
     }
   ],
   "referencePublication": {
