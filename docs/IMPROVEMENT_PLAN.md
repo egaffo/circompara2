@@ -164,7 +164,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | Indicator | Status (2026-12-12) | Action left |
 |---|---|---|
 | F1 identifier, versioned releases | tags up to `v0.1.2.1`; `VERSION` = 0.2.0; no DOI | tag `v0.2.0`, connect GitHub to Zenodo (`docs/FAIR_CHECKLIST.md`) |
-| F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1), authors' ORCIDs, release date | DOI |
+| F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1), author's ORCID, release date | DOI |
 | F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
 | A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
 | A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0, dated | none |
