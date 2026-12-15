@@ -6,6 +6,8 @@ All notable changes to CirComPara2 are documented here. The format follows
 
 ## [Unreleased]
 
+- Zenodo DOIs in `CITATION.cff`, `codemeta.json` and the README.
+
 ## [0.2.0] - 2026-12-15
 
 Changes since 0.1.2.1.

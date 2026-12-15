@@ -22,7 +22,7 @@ files and tested the commands locally. Replace `0.2.0` with the release in
       dataset in the Docker image. (0.2.0: passed on commit `0dcb732`, with
       the 7 default circRNA methods; only documentation and metadata changed
       after it.)
-- [ ] Merge `dev` into `master` and push both: the tag goes on `master`.
+- [x] Merge `dev` into `master` and push both: the tag goes on `master`.
 
 ## 2. Tag and archive
 
@@ -31,7 +31,7 @@ git tag -a v0.2.0 -m "CirComPara2 0.2.0"
 git push origin v0.2.0
 ```
 
-- [ ] Connect the GitHub repository to Zenodo (<https://zenodo.org/account/settings/github/>)
+- [x] Connect the GitHub repository to Zenodo (<https://zenodo.org/account/settings/github/>)
       before creating the GitHub release, so that the release gets a DOI;
       add the DOI to `CITATION.cff`, `codemeta.json` and the README.
 - [ ] GitHub release from the tag, with the `CHANGELOG.md` section as notes.
@@ -88,7 +88,8 @@ docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2
 
 ## 4. Open FAIR items (see docs/IMPROVEMENT_PLAN.md, section 6)
 
-- [ ] DOI (Zenodo) and bio.tools entry (above).
+- [x] DOI (Zenodo): 10.5281/zenodo.25260243 (all versions).
+- [ ] bio.tools entry (above).
 - [x] Full GPL-3.0 text in `LICENSE` (copyright notice in `COPYRIGHT`);
       `src/utils/python/fasta_len.py` and `QRE_finder.py` relicensed to
       GPL-3.0-or-later (decision D4).
