@@ -7,17 +7,22 @@ files and tested the commands locally. Replace `0.2.0` with the release in
 
 ## 1. Before tagging
 
-- [ ] Push the ccp2tools commit pinned in `src/sconstructs/install_tools.py`
+- [x] Push the ccp2tools commit pinned in `src/sconstructs/install_tools.py`
       (`CCP2TOOLS_COMMIT`) to <https://github.com/egaffo/ccp2tools>; if its
       hash changes (rebase/merge), update `CCP2TOOLS_COMMIT`. The Docker
       image and the CI `ccp2tools`/`docker` jobs download it from GitHub by
       default; the native installer falls back to a local clone
       (`CCP2TOOLS_LOCAL` or `../ccp2tools`), which only helps on machines
       that have one.
-- [ ] `CHANGELOG.md`: date of the release; `CITATION.cff` and `codemeta.json`:
-      version and date.
-- [ ] Run the tests (`tests/`, see README, "Tests and test data") and the test
-      dataset natively and in the Docker image.
+      (0.2.0: ccp2tools v0.3.1, `a3a1b35`, on GitHub.)
+- [x] `CHANGELOG.md`: date of the release; `CITATION.cff` (`date-released`)
+      and `codemeta.json` (`dateModified`): version and date. If the tag is
+      made on another day, change the date in the three files.
+- [x] Run the tests (`tests/`, see README, "Tests and test data") and the test
+      dataset in the Docker image. (0.2.0: passed on commit `0dcb732`, with
+      the 7 default circRNA methods; only documentation and metadata changed
+      after it.)
+- [ ] Merge `dev` into `master` and push both: the tag goes on `master`.
 
 ## 2. Tag and archive
 
@@ -87,4 +92,5 @@ docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2
 - [x] Full GPL-3.0 text in `LICENSE` (copyright notice in `COPYRIGHT`);
       `src/utils/python/fasta_len.py` and `QRE_finder.py` relicensed to
       GPL-3.0-or-later (decision D4).
-- [x] ORCIDs of all authors in `CITATION.cff` and `codemeta.json`.
+- [x] ORCIDs in `CITATION.cff` (software author; authors of the article) and
+      `codemeta.json` (software author).

@@ -1,7 +1,6 @@
 # Citation metadata (https://citation-file-format.github.io).
-# TODO (maintainer) before the 0.2.0 release: add date-released (YYYY-MM-DD)
-# and the Zenodo concept DOI under 'identifiers' (do not invent them: leave
-# empty until known).
+# TODO (maintainer) after the 0.2.0 release: add the Zenodo concept DOI under
+# 'identifiers' (do not invent it: leave it out until known).
 cff-version: 1.2.0
 title: CirComPara2
 message: >-
@@ -12,16 +11,6 @@ authors:
   - given-names: Enrico
     family-names: Gaffo
     orcid: 'https://orcid.org/0000-0001-6338-7677'
-    affiliation: University of Padova
-  - given-names: Alessia
-    family-names: Buratin
-    orcid: 'https://orcid.org/0000-0003-2461-750X'
-  - given-names: Anna
-    family-names: Dal Molin
-    orcid: 'https://orcid.org/0000-0003-1590-0303'
-  - given-names: Stefania
-    family-names: Bortoluzzi
-    orcid: 'https://orcid.org/0000-0001-8240-3070'
     affiliation: University of Padova
 repository-code: 'https://github.com/egaffo/CirComPara2'
 abstract: >-
@@ -36,6 +25,7 @@ keywords:
   - backsplice junction
 license: GPL-3.0-or-later
 version: 0.2.0
+date-released: '2026-12-15'
 preferred-citation:
   type: article
   authors:
