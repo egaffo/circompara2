@@ -1,7 +1,6 @@
 # Citation metadata (https://citation-file-format.github.io).
-# TODO (maintainer) before the 0.2.0 release: add date-released (YYYY-MM-DD)
-# and the Zenodo concept DOI under 'identifiers' (do not invent them: leave
-# empty until known).
+# TODO (maintainer) after the 0.2.0 release: add the Zenodo concept DOI under
+# 'identifiers' (do not invent it: leave it out until known).
 cff-version: 1.2.0
 title: CirComPara2
 message: >-
@@ -36,6 +35,7 @@ keywords:
   - backsplice junction
 license: GPL-3.0-or-later
 version: 0.2.0
+date-released: '2026-12-15'
 preferred-citation:
   type: article
   authors:

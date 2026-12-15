@@ -6,18 +6,23 @@ All notable changes to CirComPara2 are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - not yet released
+## [0.2.0] - 2026-12-15
 
-Prepared in the 2026-12 maintenance (branch `weekend-2026-12`, merged
-into `dev` and `master` on 2026-12-14; the tag
-`v0.2.0` is to be created by the maintainer). Changes since 0.1.2.1 / `dev`
-7d4c131. **Results change** for: intron/host-gene annotation labels,
-`reliable_circexp.csv` cells of circRNAs reliable in another sample (D1),
-strand-specific libraries (strand options of the circRNA methods), and the
-linear counts on the backsplice ends (new definition, see below). With the
-default unstranded settings the circRNA read counts of the paired-end test
-data are unchanged. **Single-end samples: the circRNA read counts of earlier
-versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
+Changes since 0.1.2.1.
+
+**Single-end samples: the circRNA read counts of earlier versions (0.1.2.1
+included) are too high** when they were run with the default `CIRC_MAPPING`:
+a read found by different methods could count twice. Run these samples again;
+do not combine their old counts with those of this version. Paired-end
+samples, and runs with `CIRC_MAPPING='SE'`, are not affected. See "Fixed",
+first entry.
+
+**Other results that change:** intron/host-gene annotation labels,
+`reliable_circexp.csv` cells of circRNAs reliable in another sample,
+strand-specific libraries (strand options of the circRNA methods and strand
+of the backsplice reads), and the linear counts on the backsplice ends (new
+definition, see "Changed"). With the default unstranded settings the circRNA
+read counts of the paired-end test data are unchanged.
 
 ### Added
 - **Docker image recipe** (`Dockerfile`, `.dockerignore`): Ubuntu 22.04
@@ -170,7 +175,8 @@ versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
   groups of methods (e.g. CIRI2 and DCC) counted as two fragments. With the
   default `MIN_READS=2`, circRNAs with one read passed the filter. On the
   single-end test data: total count 957 -> 473, reliable circRNAs 36 -> 10
-  (the 26 removed have one read each). Paired-end samples are not affected.
+  (the 26 removed have one read each). Paired-end samples are not affected,
+  nor are single-end samples run with `CIRC_MAPPING='SE'`.
 - **Strand of the backsplice reads in stranded libraries**, checked on
   simulated reads of 40 circRNAs of known strand (RF, FR, R and F with the
   default `CIRC_MAPPING`; RF also with SE, PE and `PE_AS_SE`): now all the
@@ -236,7 +242,6 @@ versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
 - `BYPASS=linmap` crashes with single-end samples; `trimmomatic.py`
   KeyError without the `TRIMMOMATIC` variable; `make_circrna_html` wrong
   `PYTHONPATH`; installer re-runs (existing links, pip targets deleted).
-
 - `BYPASS=linear,linmap` without `LINMAPS` crashed while reading the build
   graph (`'collections.defaultdict' object has no attribute 'abspath'`): a
   sample without pre-computed alignments got the LINMAPS dict of all the
@@ -257,6 +262,10 @@ versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
 - `gene_annotation.R` stopped when no circRNA, or every circRNA, was
   intergenic; the gene biotypes were all lost when the first circRNA was
   intergenic.
+- Fixes on `dev` before the 2026-12 maintenance: segmentation faults of
+  data.table on machines with many cores (> 92); tables with few lines read
+  with the wrong separator (e.g. the TopHat fusion output); error in the read
+  statistics with `BYPASS=circular`.
 
 ### Known issues
 - CIRI2 results depend on `CPUS` (CIRI2 `-T` splits its input by size; reads
