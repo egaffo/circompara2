@@ -80,6 +80,20 @@ get.circ.cluster <- function(intergenic.circs.bed, max.dist = 5000L){
     circ.clusters[, .(circ_id = index, cluster = regionIndex)]
 }
 
+## no circRNA in any sample: tables with the header only
+## (readLines reads also gzipped files)
+if(length(readLines(gene.annotation.file, n = 1L)) == 0){
+    message("No circRNA to annotate")
+    write.header <- function(columns, name){
+        writeLines(paste(columns, collapse = "\t"), file.path(results.path, name))
+    }
+    write.header(c("circ_id", "circ_strand", "gene_ids", "gene_names", "gene_biotypes",
+                   "gene_region", "simple_gene_region", "gene_strand"), "circ_to_genes.tsv")
+    write.header(c("gene_id", "gene_name", "circ_id", "circ_strand", "simple_gene_region",
+                   "gene_biotype", "gene_strand", "gene_region"), "gene_to_circ.tsv")
+    quit(save = "no", status = 0)
+}
+
 ## get gene annotation
 if(ncol(fread(gene.annotation.file, showProgress = F, nrows = 1)) == 1){
     ## case: text file listing combined_circrnas.gtf.gz files

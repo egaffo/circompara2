@@ -48,6 +48,7 @@ jobs:
             [ "$t" = tests/test_bks_linear_counts.sh ] && continue
             ## needs the bedr R package (in the Docker image)
             [ "$t" = tests/test_gene_annotation.sh ] && continue
+            [ "$t" = tests/test_no_circrnas.sh ] && continue
             echo "::group::$t"
             bash "$t" || { echo "::error::$t failed"; rc=1; }
             echo "::endgroup::"

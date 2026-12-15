@@ -66,6 +66,24 @@ keep <- sapply(circular.reads.bed.gz.txt,
 if(any(!keep))print(paste0(circular.reads.bed.gz.txt[!keep], " skipped because empty"))
 circular.reads.bed.gz.txt <- circular.reads.bed.gz.txt[keep]
 
+if(length(circular.reads.bed.gz.txt) == 0){
+    ## no circRNA in any sample (e.g. a run of one sample without circRNAs):
+    ## write the same tables with the header only
+    message("No backsplice read in any sample: the count tables are empty")
+    coords <- c("sample_id", "chr", "start", "end", if(stranded) "strand")
+    stats <- c("read.count", "n_methods", "circ_methods")
+    write.header <- function(columns, name, ...){
+        write.table(t(columns), file = paste0(output_prefix, name, ".", file.ext),
+                    row.names = F, col.names = F, ...)
+    }
+    write.header(c("sample_id", "chr", "start", "end", "read_id", "strand", "circ_method"),
+                 "collected_reads", sep = ",")
+    if("IN" %in% strategies) write.header(c(coords, stats), "intersect", sep = "\t", quote = F)
+    if("UN" %in% strategies) write.header(c(coords, stats), "union", sep = "\t", quote = F)
+    if("IU" %in% strategies) write.header(c(coords, stats), "union.intersected", sep = "\t", quote = F)
+    if("MD" %in% strategies) write.header(c("sample_id", "circ_id", stats), "median", sep = "\t", quote = F)
+    quit(save = "no", status = 0)
+}
 
 bks.read.method <-
     unique(rbindlist(sapply(circular.reads.bed.gz.txt, fread, header = F,
