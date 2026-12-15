@@ -36,11 +36,15 @@ read.list <- arguments$read_list
 # sites.reads.file <- "/blackhole/enrico/circular/circompara_testing/circompara/test_circompara/analysis/samples/sample_A/processings/circRNAs/find_circ_out/sites.reads"
 # circ.candidates.bed.file <- "/blackhole/enrico/circular/circompara_testing/circompara/test_circompara/analysis/samples/sample_A/processings/circRNAs/find_circ_out/circ_candidates.bed"
 
+## '|| true': grep exits 1 when there are no reads (no splice sites found)
 sites.reads <-
-    fread(cmd = paste0('grep ">" ', sites.reads.file),
+    fread(cmd = paste0('grep ">" ', sites.reads.file, ' || true'),
           sep = " ",
-          header = F)[, .(V4 = sub(">", "", V1),
-                          read_id = sub("(.*)_([0-9]+)", "\\1", V2))]
+          header = F)
+if(nrow(sites.reads) > 0){
+    sites.reads <- sites.reads[, .(V4 = sub(">", "", V1),
+                                   read_id = sub("(.*)_([0-9]+)", "\\1", V2))]
+}
 
 circ.candidates.bed <- fread(input = circ.candidates.bed.file,
                              header = F, select = c(1, 2, 3, 4, 5, 6))

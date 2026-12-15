@@ -15,8 +15,9 @@ into `dev` and `master` on 2026-12-14; the tag
 `reliable_circexp.csv` cells of circRNAs reliable in another sample (D1),
 strand-specific libraries (strand options of the circRNA methods), and the
 linear counts on the backsplice ends (new definition, see below). With the
-default unstranded settings the circRNA read counts of the test data are
-unchanged.
+default unstranded settings the circRNA read counts of the paired-end test
+data are unchanged. **Single-end samples: the circRNA read counts of earlier
+versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
 
 ### Added
 - **Docker image recipe** (`Dockerfile`, `.dockerignore`): Ubuntu 22.04
@@ -163,6 +164,26 @@ unchanged.
   re-install ccp2tools once. Test: `tests/test_ccp2tools_source.sh`.
 
 ### Fixed
+- **Single-end samples: backsplice reads counted twice.** Some methods get
+  the single-end reads with a `\` at the end of the read ID, which was not
+  removed when the reads of the methods were merged: a read found by both
+  groups of methods (e.g. CIRI2 and DCC) counted as two fragments. With the
+  default `MIN_READS=2`, circRNAs with one read passed the filter. On the
+  single-end test data: total count 957 -> 473, reliable circRNAs 36 -> 10
+  (the 26 removed have one read each). Paired-end samples are not affected.
+- **Strand of the backsplice reads in stranded libraries**, checked on
+  simulated reads of 40 circRNAs of known strand (RF, FR, R and F with the
+  default `CIRC_MAPPING`; RF also with SE, PE and `PE_AS_SE`): now all the
+  methods give the right strand.
+  - circRNA_finder: always the wrong strand when STAR aligns sense reads (the
+    default).
+  - testrealign: the strand of the alignment was reported as it is, wrong for
+    the antisense mate (half of the reads of RF and FR, all of R). With
+    circRNA_finder, it made false "reliable" circRNAs on the other strand.
+  - CIRCexplorer2 with BWA and segemehl: the reads of the antisense mate were
+    dropped (about half of the reads).
+  - DCC with STAR in `CIRC_MAPPING` PE: the reads were lost (a single `NA`
+    read per circRNA).
 - CIRCexplorer2-segemehl (`get_ce2_segemehl_bks_reads.R`): with unstranded
   data, the backsplice reads were matched to the CIRCexplorer2 circRNAs also
   by strand, so the reads aligned on the other strand were dropped (68 of 92
@@ -220,6 +241,16 @@ unchanged.
   graph (`'collections.defaultdict' object has no attribute 'abspath'`): a
   sample without pre-computed alignments got the LINMAPS dict of all the
   samples.
+- `BYPASS=linmap` (with the linear analysis) without `LINMAPS`, or with
+  `LINMAPS` missing some samples, stopped with a Python `TypeError`: now a
+  clear error lists the samples without alignments.
+- Runs stopped when a sample (or all of them) had no circRNA for a method:
+  find_circ without filtered candidates or sites, empty circRNA_finder
+  result, empty segemehl trans-split file, DCC without STAR chimeric reads.
+  Long backsplices of segemehl were ignored in samples without shorter ones.
+- `gene_annotation.R` stopped when no circRNA, or every circRNA, was
+  intergenic; the gene biotypes were all lost when the first circRNA was
+  intergenic.
 
 ### Known issues
 - CIRI2 results depend on `CPUS` (CIRI2 `-T` splits its input by size; reads
@@ -227,8 +258,6 @@ unchanged.
   read IDs, so only lost reads change its counts (by a read or so on the
   test data). Kept as is for speed (maintainer decision): use the same
   `CPUS` for runs to be compared exactly.
-- `BYPASS=linmap` (with the linear analysis) without `LINMAPS` stops with a
-  Python `TypeError` instead of a clear message.
 
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,

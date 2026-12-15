@@ -61,6 +61,12 @@ run lin_typo        analysis    1 "LIN_COUNTER=bedtools"
 run lin_spliced     analysis    0 "LIN_COUNT_UNSPLICED=False"
 run lin_unspl_typo  analysis    1 "LIN_COUNT_UNSPLICED=yes"
 run bypass_lin_linmap analysis  0 "BYPASS=linear,linmap"
+## BYPASS=linmap with the linear analysis needs the alignments of all samples
+run linmap_none     analysis    1 "BYPASS=linmap"
+run linmap_none_se  analysis_se 1 "BYPASS=linmap"
+run linmap_none_circ analysis   1 "BYPASS=linmap,circular"
+run linmap_partial  analysis    1 "BYPASS=linmap" "LINMAPS={'sample_A': '../reads/a.bam'}"
+run linmap_all      analysis    0 "BYPASS=linmap" "LINMAPS={'sample_A': '../reads/a.bam', 'sample_B': '../reads/b.bam'}"
 ## paired-end reads processed as single-end reads (phase 03)
 run pas             analysis    0 "PE_AS_SE=True"
 run pas_RF          analysis    0 "PE_AS_SE=True" "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "STRINGTIE_PARAMS=--rf"
@@ -87,21 +93,49 @@ chk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "ok   $1: $3"; else echo
 nchk () { if grep -q -- "$2" "$outdir/$1.txt"; then echo "FAIL $1: $3"; fail=1; else echo "ok   $1: $3"; fi; }
 chk  pe_RF       'tophat2 .*--library-type fr-secondstrand' 'TopHat2 SE stream is sense'
 chk  pe_FR       'tophat2 .*--library-type fr-secondstrand' 'TopHat2 SE stream is sense (FR)'
-chk  pe_RF       '^DCC .* -ss '                             'DCC second-strand on sense SE stream'
-nchk pe_FR       '^DCC .* -N '                              'DCC not unstranded for FR'
+chk  pe_RF       'then DCC .* -ss '                             'DCC second-strand on sense SE stream'
+nchk pe_FR       'then DCC .* -N '                              'DCC not unstranded for FR'
 chk  pe_RF_allPE 'tophat2 .*--library-type fr-firststrand'  'TopHat2 PE mode RF is first-strand'
-nchk pe_RF_allPE '^DCC .* -ss '                             'DCC first-strand on original RF pairs'
+nchk pe_RF_allPE 'then DCC .* -ss '                             'DCC first-strand on original RF pairs'
 chk  se_R        'fastq_rev_comp.py'                        'SE R reads reverse complemented'
 chk  pe_RF_eq    'fastq_rev_comp.py'                        "'--rna-strandness=RF' recognized"
-chk  pe_unstranded '^DCC .* -N '                            'DCC unstranded for unstranded data'
+chk  pe_unstranded 'then DCC .* -N '                            'DCC unstranded for unstranded data'
 ## CIRI2 input without the @PG line (paths), so that -T splits do not depend on the project path
 chk  pe_unstranded 'zcat .*_bwa.sam.gz | grep -v "^@PG" > .*_bwa.sam.temp && perl .*CIRI' 'CIRI2 input SAM without @PG'
+
+## BYPASS=linmap without (all) the pre-computed alignments: clear error
+for cfg in linmap_none linmap_none_se linmap_none_circ linmap_partial; do
+    chk  $cfg 'Error: BYPASS=linmap needs the pre-computed alignments' 'missing LINMAPS reported'
+    nchk $cfg 'TypeError' 'no Python error'
+done
+chk  linmap_partial 'LINMAPS) of every sample.* Missing for: sample_B$' 'only the sample without alignments listed'
 
 ## CIRCexplorer2-segemehl backsplice reads: by strand only for stranded data
 chk  pe_RF         'get_ce2_segemehl_bks_reads.R .*-o [^ ]* -s'  'CE2-segemehl reads matched by strand (RF)'
 chk  se_R          'get_ce2_segemehl_bks_reads.R .*-o [^ ]* -s'  'CE2-segemehl reads matched by strand (SE R)'
 chk  pe_unstranded 'get_ce2_segemehl_bks_reads.R '               'CE2-segemehl reads step present'
 nchk pe_unstranded 'get_ce2_segemehl_bks_reads.R .* -s'          'CE2-segemehl reads by coordinates only (unstranded)'
+
+## strand of the backsplice reads: which mate is antisense in the reads each
+## aligner gets (original reads, or the sense single-end stream)
+chk  pe_RF         'filter_segemehl.R .* -a 1 -b [^ ]*unsorted.sam.gz '  'segemehl RF pairs: mate 1 antisense'
+chk  pe_FR         'filter_segemehl.R .* -a 2 -b [^ ]*unsorted.sam.gz '  'segemehl FR pairs: mate 2 antisense'
+chk  se_R          'filter_segemehl.R .* -a 1 -b [^ ]*unsorted.sam.gz '  'segemehl R reads antisense'
+chk  pe_RF         'get_ce2_bwa_circ_reads.py -i - -a 1 '   'BWA RF pairs: mate 1 antisense'
+chk  pe_FR         'get_ce2_bwa_circ_reads.py -i - -a 2 '   'BWA FR pairs: mate 2 antisense'
+chk  se_R          'get_ce2_bwa_circ_reads.py -i - -a 1 '   'BWA R reads antisense'
+for cfg in pe_unstranded se_F se_unstranded pas_RF pe_RF_unstrcircs; do
+    nchk $cfg 'filter_segemehl.R .* -a \|get_ce2_bwa_circ_reads.py -i - -a' 'no antisense mate'
+done
+run cf_RF          analysis    0 "CIRCRNA_METHODS=circrna_finder,dcc" "HISAT2_EXTRA_PARAMS=--rna-strandness RF"
+run cf_RF_allPE    analysis    0 "CIRCRNA_METHODS=circrna_finder,dcc" "HISAT2_EXTRA_PARAMS=--rna-strandness RF" "CIRC_MAPPING=PE"
+run cf_unstranded  analysis    0 "CIRCRNA_METHODS=circrna_finder,dcc"
+chk  cf_RF         'awk -v sense=1 -f [^ ]*cf_filterChimout.awk' 'circRNA_finder: sense reads'
+chk  cf_RF         'cfinder_switch_strand.py'     'circRNA_finder: strand switched'
+nchk cf_RF         'get_dcc_bks_reads.R .* -i'    'DCC: sense reads'
+nchk cf_RF_allPE   'awk -v sense=1\|cfinder_switch_strand.py' 'circRNA_finder: antisense original reads'
+chk  cf_RF_allPE   'get_dcc_bks_reads.R .* -s -i' 'DCC: antisense original reads'
+nchk cf_unstranded 'awk -v sense=1\|cfinder_switch_strand.py\|get_dcc_bks_reads.R .* -[si]$' 'unstranded: no strand settings'
 
 ## gene/intron annotation (D2): gene spans from gtf_gene_spans.py, not 'grep -w gene'
 chk  pe_unstranded 'gtf_gene_spans.py -m genes .* > .*genes.gtf'  'gene spans by gtf_gene_spans.py'
@@ -131,7 +165,7 @@ chk  pe_RF_unstrcircs "$lin -s 2 -n -u -t "  'UNSTRANDED_CIRCS: unstranded IDs, 
 chk  lin_dcc          "$lin -s 0 -n -u -t "  'LIN_COUNTER=dcc falls back to ccp'
 chk  lin_spliced      "$lin -s 0 -n -t "  'LIN_COUNT_UNSPLICED=False: spliced fragments only'
 chk  lin_dcc          'LIN_COUNTER=dcc is deprecated'  'LIN_COUNTER=dcc deprecation message'
-nchk lin_dcc          '^DCC .* -G '       'no DCC linear counting'
+nchk lin_dcc          'then DCC .* -G '       'no DCC linear counting'
 chk  lin_typo         'unknown LIN_COUNTER' 'unknown LIN_COUNTER rejected'
 chk  lin_unspl_typo   'LIN_COUNT_UNSPLICED must be True or False' 'invalid LIN_COUNT_UNSPLICED rejected'
 for cfg in pe_unstranded se_R pe_RF; do
@@ -164,15 +198,15 @@ chk  pas            'fastqc [^ ]*sample_A.pe_as_se.fq.gz'                'FastQC
 chk  pas            'get_stringtie_rawcounts.R .* -f [^ ]*sample_A.pe_as_se_fastqc/fastqc_data.txt ' 'StringTie raw counts with the stream read length'
 chk  pas            'collect_read_stats.R .* --pe_as_se'  'read statistics count reads'
 chk  pas            "$lin -s 0 -n -u -t "     'linear counts unstranded'
-chk  pas            '^DCC .* -N '          'DCC unstranded'
+chk  pas            'then DCC .* -N '          'DCC unstranded'
 nchk pe_unstranded  "$pas"                 'option off: no stream'
 nchk pe_unstranded  '--pe_as_se'           'option off: read statistics as before'
 chk  pas_RF         "$pas --revcomp-mate 1 -1 " 'RF: mate 1 reverse complemented'
 chk  pas_RF         'hisat2 .* --rna-strandness F .* -U '       'RF: HISAT2 forward-stranded single-end'
 nchk pas_RF         'rna-strandness RF'    'RF: no paired-end strandness left'
 chk  pas_RF         'tophat2 .*--library-type fr-secondstrand' 'RF: TopHat2 sense reads'
-chk  pas_RF         '^DCC .* -ss '         'RF: DCC second-strand'
-nchk pas_RF         '^DCC .* -N '          'RF: DCC stranded'
+chk  pas_RF         'then DCC .* -ss '         'RF: DCC second-strand'
+nchk pas_RF         'then DCC .* -N '          'RF: DCC stranded'
 chk  pas_RF         'find_circ.py .*--stranded'    'RF: find_circ stranded'
 chk  pas_RF         "$lin -s 1 -u -t "        'RF: linear counts forward-stranded, stranded IDs'
 chk  pas_RF         'stringtie .* --fr '   'RF: StringTie --rf -> --fr'

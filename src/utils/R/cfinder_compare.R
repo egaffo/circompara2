@@ -26,6 +26,11 @@ if(length(arguments$input)>0){
   inputs <- unlist(strsplit(arguments$input,  ',', fixed=T))
   names(inputs) <- labels
   combined.df <- ldply(inputs, function(x){
+    ## a sample without circRNAs has an empty file: read.table() would stop
+    if(file.info(x)$size == 0){
+      return(data.frame(V1 = character(), V2 = integer(), V3 = integer(),
+                        V4 = character(), V5 = integer(), V6 = character()))
+    }
     a <- read.table(file = x, sep="\t", header = F, stringsAsFactors = F); a}
   )
   colnames(combined.df)[1] <- "sampleID"

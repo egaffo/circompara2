@@ -595,6 +595,17 @@ with open(env['META']) as csvfile:
 #          "expression analysis will not be performed."
 #    env.Replace(DIFF_EXP = False)
 
+## BYPASS=linmap: no linear alignments are computed, but the linear analysis
+## (unless bypassed) needs those of every sample
+if 'linmap' in env['BYPASS'] and not 'linear' in env['BYPASS']:
+    no_linmaps = sorted([s for s in samples.keys() if not env['LINMAPS'].get(s)])
+    if no_linmaps:
+        print('Error: BYPASS=linmap needs the pre-computed alignments (LINMAPS) '\
+              'of every sample for the linear analysis. Give them in LINMAPS, or '\
+              'set BYPASS=linear,linmap to skip also the linear analysis. '\
+              'Missing for: ' + ', '.join(no_linmaps))
+        Exit(1)
+
 ## PAIRED-END SAMPLES PROCESSED AS SINGLE-END READS (PE_AS_SE)
 ## INPUT_LIB_STRANDNESS is the strandness of the input reads; LIB_STRANDNESS
 ## is the strandness of the reads as they are aligned, used by every

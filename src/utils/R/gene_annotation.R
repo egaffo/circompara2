@@ -104,7 +104,8 @@ gene.annotation[, c("chr", "start", "end",
                                          type.convert = T)][, circ_id := paste0(chr, ":",
                                                                        start-1, "-", end)]
 
-if(grepl("gene_[bio]*type", gene.annotation$V18[1])){
+## any row: the first circRNA can be intergenic, with no gene attributes
+if(any(grepl("gene_[bio]*type", gene.annotation$V18))){
     gene.annotation[, gene_biotype := sub('.*gene_[bio]*type "([^"]+)".*', "\\1", V18)]
 }else{
     gene.annotation[, gene_biotype := "."]
@@ -152,13 +153,16 @@ intergenic.circs <-
 #                                           circ_id], circ_id]
 
 ## collapse intergenic circrans aligned in both the strands
-intergenic.circs <-
-    intergenic.circs[,
-                     lapply(.SD, function(x)list(unique(unlist(x, use.names = F)))),
-                     by = circ_id]
+## (an empty table would lose its columns here and break the rbindlist below)
+if(nrow(intergenic.circs) > 0){
+    intergenic.circs <-
+        intergenic.circs[,
+                         lapply(.SD, function(x)list(unique(unlist(x, use.names = F)))),
+                         by = circ_id]
 
-## the following works since the original type of simple_gene_region in the circ_to_genelist DT is not a list
-intergenic.circs$simple_gene_region <- unlist(intergenic.circs$simple_gene_region)
+    ## the following works since the original type of simple_gene_region in the circ_to_genelist DT is not a list
+    intergenic.circs$simple_gene_region <- unlist(intergenic.circs$simple_gene_region)
+}
 
 ## remove "false" intergenic and keep only full intergenic circrnas
 circ_to_genelist <-
@@ -254,7 +258,9 @@ gene_to_circ <-
                                                           gene_biotype, gene_strand)][gene_region != "intergenic"]
 
 ## set simple region labels
-gene_to_circ[, simple_gene_region := sapply(gene_region, simplify.gene.region.list)]
+## (vapply: a character column also when all the circRNAs are intergenic)
+gene_to_circ[, simple_gene_region := vapply(gene_region, simplify.gene.region.list,
+                                            character(1))]
 
 ## convert lists into strings
 gene_to_circ <-

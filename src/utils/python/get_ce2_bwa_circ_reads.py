@@ -32,7 +32,7 @@ class Segment(object):
                 self.ref_end += counts
 
 
-def bwa_parse(fusion, out):
+def bwa_parse(fusion, out, antisense_mate = 0):
 
     fusions = defaultdict(int)
     samFile = pysam.AlignmentFile(fusion, 'r')
@@ -74,6 +74,10 @@ def bwa_parse(fusion, out):
             cov_loc = s[1]
             ref_loc = s[3]
         if bflag == 1:
+            ## circRNA strand: opposite to the alignment of an antisense mate
+            ## (single-end reads are taken as mate 1)
+            if antisense_mate == (2 if read.is_read2 else 1):
+                strand1 = '-' if strand1 == '+' else '+'
             fusion_left = str(ref_l)
             fusion_right = str(ref_r - (cigar_r - cigar_l))
             fusion_loc = '\t'.join([chr1, fusion_left, fusion_right])
@@ -97,6 +101,12 @@ if __name__ == '__main__':
                                      formatter_class = argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('-i', '--infilename', default = '-', required = True,
                         help = 'bwa_out/RS4_11_bwa.sam. The BWA SAM output.')
+    parser.add_argument('-a', '--antisense-mate', type = int, default = 0,
+                        choices = [0, 1, 2],
+                        help = 'Stranded libraries: the mate antisense to the '\
+                               'transcript (1 also for single-end reads), whose '\
+                               'strand is switched. 0: report the strand of the '\
+                               'alignments')
     args = parser.parse_args()
 
 
@@ -105,4 +115,4 @@ if __name__ == '__main__':
     else:
         junc_f = open(args.infilename, 'r')
     
-    bwa_parse(junc_f, None)
+    bwa_parse(junc_f, None, args.antisense_mate)

@@ -27,6 +27,13 @@ option_list <- list(
     make_option(c("-r", "--reads_output"), action = "store", type = "character",
                 default = "sample.circular.reads.bed.gz",
                 help = "The output file"),
+    make_option(c("-a", "--antisense_mate"), action = "store", type = "integer",
+                default = 0,
+                help = paste("Stranded libraries: the mate antisense to the transcript (1 also for single-end reads),",
+                             "whose strand is switched. 0: report the strand of the alignments")),
+    make_option(c("-b", "--alignments"), action = "store", type = "character",
+                default = NA,
+                help = "The gzip'd SAM file output by Segemehl, to get the mate of the reads in trns_file. Used only with -a"),
     make_option(c("-m", "--keep_mates"), action = "store_true", #type = "logical",
                 default = F,
                 help = "Whether to include /1 or /2 in read names to distinguish readmates"),
@@ -79,13 +86,27 @@ if(length(split.qual.par) > 1){
 ## segemehl's multithreaded output order varies).
 sege_circ <- fread(cmd = paste0('grep -v "^track" ', input, ' | grep ";B\\|C;" || true'),
                    header = F)
+## typed, when there is no backsplice (fread() gives a table without columns)
+if(NROW(sege_circ) == 0){
+    sege_circ <- data.table(V1 = character(), V2 = integer(), V3 = integer(),
+                            V4 = character(), V5 = integer(), V6 = character())
+}
 
 # Add backspliced reads from the transplice file (backsplices > 20000 bp length)
 trns.fields <- c("chr","pos","strand","start.in.read","align.length","algin.edist","score")
 
 trns <- fread(trns.file, header = F, sep = "\t")
-trns[, paste0(trns.fields,"_L") := tstrsplit(V1, ",", type.convert = T)]
-trns[, paste0(trns.fields,"_R") := tstrsplit(V2, ",", type.convert = T)]
+if(nrow(trns) == 0){
+    ## no trans-splits: typed table (tstrsplit() below needs at least one row)
+    trns.columns <- list(character(), integer(), character(), integer(),
+                         integer(), integer(), integer())
+    trns <- as.data.table(c(setNames(trns.columns, paste0(trns.fields, "_L")),
+                            setNames(trns.columns, paste0(trns.fields, "_R")),
+                            list(V3 = character())))
+}else{
+    trns[, paste0(trns.fields,"_L") := tstrsplit(V1, ",", type.convert = T)]
+    trns[, paste0(trns.fields,"_R") := tstrsplit(V2, ",", type.convert = T)]
+}
 
 trns.samechr.reads <-
     trns[chr_L == chr_R &
@@ -114,6 +135,30 @@ trns.bks.reads <-
               use.names = T)[, .(V1 = chr, V2 = start, V3 = end,
                                             V5 = score, V6 = strand, read.name)]
 
+## strand of the circRNAs: opposite to the alignments of the antisense mate
+antisense.mate <- arguments$antisense_mate
+if(antisense.mate > 0){
+    switch.strand <- function(s){ifelse(s == "+", "-", "+")}
+    if(NROW(sege_circ) > 0){
+        sege_circ[sub(".*;", "", V4) == antisense.mate, V6 := switch.strand(V6)]
+    }
+    if(nrow(trns.bks.reads) > 0){
+        ## the mate is not in the trns file: take it from the split alignments
+        ## (XC/XP tags) of the same read on the same strand
+        ids.file <- tempfile()
+        writeLines(unique(trns.bks.reads$read.name), ids.file)
+        splits <- fread(cmd = paste0("zcat ", arguments$alignments, " | awk -F'\\t' 'NR==FNR{ids[$1]; next} ",
+                                     "($1 in ids) && /\\tX[CP]:Z:/{print $1 \"\\t\" $2}' ", ids.file, " -"),
+                        header = F, sep = "\t", col.names = c("read.name", "flag"),
+                        colClasses = c("character", "integer"))
+        mates <- unique(splits[, .(read.name,
+                                   V6 = ifelse(bitwAnd(flag, 16L) > 0, "-", "+"),
+                                   mate = ifelse(bitwAnd(flag, 128L) > 0, 2L, 1L))])
+        antisense <- mates[mate == antisense.mate, paste(read.name, V6)]
+        trns.bks.reads[paste(read.name, V6) %in% antisense, V6 := switch.strand(V6)]
+    }
+}
+
 ## empty, typed tables: written as they are when no backsplice is found
 ## (before 2026-12 the script stopped with an error then)
 splicesites.bed <- data.table(chr = character(), left = integer(),
@@ -129,9 +174,13 @@ if(qual.func == "any"){
     trns.bks.reads <- trns.bks.reads[V5 >= minqual]
 }
 
-if(NROW(sege_circ) > 0){
+## (long backsplices, in the trns file only, are reported also without any
+## backsplice in the sngl file)
+if(nrow(sege_circ) + nrow(trns.bks.reads) > 0){
 
-    if(arguments$keep_mates){
+    if(nrow(sege_circ) == 0){
+        sege_circ[, `:=`(V4 = NULL, read.name = character())]
+    }else if(arguments$keep_mates){
         sege_circ[, c("read.group", "type", "read.name",
                       "mate.status"):=(tstrsplit(V4, ";"))][, read.name :=
                                                                 paste0(read.name, "/",

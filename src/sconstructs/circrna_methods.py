@@ -213,6 +213,19 @@ def gets_sense_reads(aligner):
     ## original reads: sense only for forward-stranded libraries
     return lib_strandness in ('F', 'FR')
 
+## Mate (1 or 2; 1 also for single-end reads) that is antisense to the
+## transcript in the reads each aligner gets, 0 if none: the strand of its
+## alignments is opposite to the circRNA strand
+env['ANTISENSE_MATE'] = {}
+for aligner in all_aligners:
+    antisense_mate = 0
+    if env['STRANDED'] and not aligner in env['CIRC_MAPPING']['SE']:
+        antisense_mate = {'R': 1, 'RF': 1, 'FR': 2}.get(lib_strandness, 0)
+    env['ANTISENSE_MATE'][aligner] = antisense_mate
+
+## circRNA_finder always takes the reads as antisense (dUTP)
+env['CFINDER_SENSE_READS'] = env['STRANDED'] and gets_sense_reads('STAR')
+
 if lib_strandness:
     ## TopHat2: respect a --library-type explicitly set by the user
     if not '--library-type' in env['TOPHAT_PARAMS']:
@@ -317,6 +330,7 @@ if env['CIRCRNA_METHODS'] == [''] or env['CIRCRNA_METHODS'] == '' or \
 
         env_testrealign = env.Clone()
         env_testrealign['BED'] = [segemap['SINGLE_SPLITS'], segemap['TRANS_SPLIT']]
+        env_testrealign['ALIGNMENTS'] = segemap['ALIGNMENTS']
         testrealign_dir = 'testrealign'
         testrealign = env.SConscript(os.path.join(build_dir, testrealign_dir, 
                                                   testrealign_scons),

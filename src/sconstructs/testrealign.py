@@ -42,13 +42,22 @@ collect_splice_cmd = "filter_segemehl.R -i ${SOURCES[0]} -t ${SOURCES[1]} $TESTR
 #    #count separately read mates
 #    collect_splice_cmd = collect_splice_cmd + "-m "
 
+## stranded library, original reads: switch the strand of the antisense mate
+## (the alignments tell the mate of the trans-split reads)
+collect_splice_sources = Flatten([env['BED']])
+antisense_mate = env.get('ANTISENSE_MATE', {}).get('SEGEMEHL', 0)
+if antisense_mate:
+    collect_splice_sources.append(env['ALIGNMENTS'])
+    collect_splice_cmd = collect_splice_cmd + '-a ' + str(antisense_mate) +\
+                         ' -b ${SOURCES[2]} '
+
 collect_splice_cmd = collect_splice_cmd + "-o ${TARGETS[0]} -r ${TARGETS[1]} -l ${TARGETS[2]}"
 
 collect_splice_targets = ["splicesites.bed", 
                           "${SAMPLE}.circular.reads.bed.gz", 
                           "${SAMPLE}.old.segemehl.format.bed"]
 collect_splice = env.Command(collect_splice_targets, 
-                             env['BED'],
+                             collect_splice_sources,
                              collect_splice_cmd)
 
 ## COLLECT BACKSPLICED READS

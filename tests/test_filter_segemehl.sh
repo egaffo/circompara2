@@ -62,5 +62,19 @@ run "$tmp/sngl_empty.bed"
     && ok "no backsplice: header-only splicesites.bed, empty reads and legacy outputs" \
     || bad "no backsplice: unexpected outputs"
 
+## empty trans-split file (it used to stop: "object 'V1' not found")
+: > "$tmp/trns.txt"
+run "$tmp/sngl.bed"
+[ "$(wc -l < "$tmp/splicesites.bed")" -eq 3 ] && ok "empty trans-split file: 2 backsplices" \
+    || { bad "empty trans-split file"; cat "$tmp/splicesites.bed"; }
+run "$tmp/sngl_empty.bed"
+[ "$(wc -l < "$tmp/splicesites.bed")" -eq 1 ] && ok "no splits at all: header only" || bad "no splits at all"
+
+## a long backsplice (trans-split file) and no other one: it was ignored
+printf 'chr1,30151,+,1,50,0,60\tchr1,101,+,51,50,0,60\tread9\n' > "$tmp/trns.txt"
+run "$tmp/sngl_empty.bed"
+[ "$(zcat "$tmp/reads.bed.gz")" = "chr1${t}100${t}30200${t}read9${t}60${t}+" ] \
+    && ok "long backsplice only: reported" || { bad "long backsplice only"; zcat "$tmp/reads.bed.gz"; }
+
 [ $fail -eq 0 ] && echo "test_filter_segemehl: all passed" || echo "test_filter_segemehl: FAILED"
 exit $fail

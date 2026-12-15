@@ -90,7 +90,12 @@ if env['ALIGNER'].lower() == 'bwa':
     bks_sfx = ".ce2bwa"
 
     ## alignment file is gzip'd SAM
-    bwa_reads_cmd = '''zcat ${SOURCES[0]} | get_ce2_bwa_circ_reads.py -i - > $TARGET'''
+    bwa_reads_cmd = '''zcat ${SOURCES[0]} | get_ce2_bwa_circ_reads.py -i - '''
+    ## stranded library, original reads: switch the strand of the antisense mate
+    antisense_mate = env.get('ANTISENSE_MATE', {}).get('BWA', 0)
+    if antisense_mate:
+        bwa_reads_cmd = bwa_reads_cmd + '-a ' + str(antisense_mate) + ' '
+    bwa_reads_cmd = bwa_reads_cmd + '> $TARGET'
     bwa_reads = env.Command(os.path.join(out_dir, 'unfiltered_ce2_bwa_bks_reads.bed.gz'), 
                             env['FUSION_FILE'], 
                             bwa_reads_cmd)
