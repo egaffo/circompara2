@@ -48,6 +48,11 @@ bed_cmd = '''sed -r 's/([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t'''\
 cfinder_cmd = 'postProcessStarAlignment.pl $EXTRA_PARAMS '\
               '--starDir ${SOURCES[0].dir}' + os.path.sep +\
               ' --outDir ${TARGETS[0].dir}' + os.path.sep
+## circRNA_finder takes the reads as antisense (dUTP) and reports the strand
+## opposite to their alignments: switch it back when STAR gets sense reads
+sense_reads = env.get('CFINDER_SENSE_READS', False)
+if sense_reads:
+    cfinder_cmd = cfinder_cmd + ' && cfinder_switch_strand.py $TARGETS'
 cfinder_targets = [os.path.join(out_dir, f) for f in ['filteredJunctions.bed',
                                                       's_filteredJunctions.bed',
                                                       's_filteredJunctions_fw.bed']]
@@ -63,7 +68,7 @@ bed = env.Command([os.path.join(out_dir, "${SAMPLE}.sn.circ.bed")],
                   bed_cmd)
 
 ## get backsplice read ids
-filter_chimout_cmd = '''cat ${SOURCES[0]} | awk -f ''' +\
+filter_chimout_cmd = '''cat ${SOURCES[0]} | awk ''' + ('-v sense=1 ' if sense_reads else '') + '''-f ''' +\
                  os.path.join('$CIRCOMPARA_HOME', 'src', 'utils', 'bash', 'cf_filterChimout.awk') +\
                  ''' | gzip -c > $TARGET'''
 filter_chimout = env.Command(os.path.join(out_dir, 'cf.filtered.Chimeric.out.junction.gz'),

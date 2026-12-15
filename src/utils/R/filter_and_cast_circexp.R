@@ -16,6 +16,11 @@ option_list <- list(
   make_option(c("-m", "--min_methods"), action = "store", type = "integer",
               default = 2,
               help = "Keep circRNAs commonly detected by >= m circRNA detection methods (in at least one sample)"),
+  make_option(c("-s", "--samples"), action = "store", type = "character",
+              default = NA,
+              help = paste("File with the list of the circular.reads.bed.gz files, each sample and method",
+                           "(the input of get_circompara_counts.R): the samples without circRNAs,",
+                           "absent from the input table, are reported with 0 counts")),
   make_option(c("-o", "--output"), action = "store", type = "character",
               default = "./",
               help = "Output file name")
@@ -34,7 +39,8 @@ output_file <- arguments$output
 tab <- fread(input_file,
              header = T,
              showProgress = F,
-             sep = "\t")
+             sep = "\t",
+             colClasses = list(character = "sample_id"))
 
 if("strand" %in% colnames(tab)){
   tab[, circ_id := paste0(chr, ":", start, "-", end, ":", strand)]
@@ -48,7 +54,14 @@ if("strand" %in% colnames(tab)){
 ## the circRNA was not detected
 reliable_ids <- tab[read.count >= min_reads & n_methods >= min_methods,
                     unique(circ_id)]
-all_samples <- sort(unique(as.character(tab$sample_id)))
+all_samples <- as.character(tab$sample_id)
+if(!is.na(arguments$samples)){
+  ## sample names as in get_circompara_counts.R
+  all_samples <- c(all_samples,
+                   sub(".circular.reads.bed.gz", "",
+                       basename(readLines(arguments$samples)), fixed = TRUE))
+}
+all_samples <- sort(unique(all_samples))
 tab <- tab[circ_id %in% reliable_ids]
 
 ## TODO: print out some statistics of the filtering

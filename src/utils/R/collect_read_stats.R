@@ -150,6 +150,9 @@ if(is.na(circrna.reads.stats.file)){
   sum.tab <- read.processing.table
   message <- "CircRNA detection was not performed"
   print(message)
+}else if(length(readLines(circrna.reads.stats.file, n = 1L)) == 0){
+  ## no backsplice read in any sample
+  sum.tab <- read.processing.table
 }else{
   circrna.mappings <- fread(cmd = paste0("zcat ", circrna.reads.stats.file),
                             showProgress = F, fill = T, sep = "\t")[, .(V1, V2, V3)]

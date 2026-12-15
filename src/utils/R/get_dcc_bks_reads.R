@@ -18,7 +18,9 @@ option_list <- list(
     make_option(c("-t", "--tolerance"), action="store", type="integer", default = 5,
                 help="Number of basepairs tolerated in realigning circRNAs from CIRCexplorer2 annotate"),
     make_option(c("-s", "--stranded"), action="store_true", default = FALSE,
-                help="Set if stranded library")
+                help="Set if stranded library"),
+    make_option(c("-i", "--invert_strand"), action="store_true", default = FALSE,
+                help="Set if the reads are antisense to the circRNAs (DCC without -ss): match the circRNAs on the strand opposite to the read alignments")
 )
 
 parser <-
@@ -28,7 +30,8 @@ arguments <- parse_args(parser, positional_arguments=F)
 
 orig.file <- arguments$circrnas
 
-if(file.info(orig.file)$size > 0){
+## a file with only the header has no circRNAs
+if(length(readLines(orig.file, n = 2)) > 1){
 
     orig.est <- fread(file = orig.file)[, .(V1 = as.character(Chr), V2 = Start, V3 = End,
                                             orig = Chimeric.out.junction, V6 = Strand), ]
@@ -83,18 +86,11 @@ if(file.info(orig.file)$size > 0){
         chimout.junc.bed[, .(V1, V2 = V2 + 1, V3 = V5 - 1, V4 = V10, V5 = V7, V6 = V3)]
 
     strand <- arguments$stranded
-    # invert.strand <- function(s){
-    #     if(s == "+"){
-    #         s <- "-"
-    #     }else{
-    #         s <- "+"
-    #     }
-    #     s
-    # }
+    if(arguments$invert_strand){
+        chimout.junc.bed[, V6 := ifelse(V6 == "+", "-", "+")]
+    }
 
     if(strand){
-        # chimout.junc.bed[, V6 := sapply(V6, invert.strand)]
-
         filterd.chimout.junc <-
             merge(chimout.junc.bed,
                   orig.est[, .(V1, V2, V3, V6)],

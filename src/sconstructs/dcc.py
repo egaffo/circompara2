@@ -50,6 +50,11 @@ bed_cmd = '''sed -r 's/([^\\t]+)\\t([^\\t]+)\\t([^\\t]+)\\t'''\
 ## TODO: implement paired-end reads DCC
 dcc_cmd = 'DCC $EXTRA_PARAMS $( -T $CPUS $) -D -O ${TARGETS[0].dir} '\
           '$( -t ${TARGETS[0].dir}' + os.path.sep +'$TMP_DIR $) $SOURCE'
+## DCC stops with an error if STAR found no chimeric reads: then, write its
+## output files without circRNAs
+dcc_cmd = 'if [ -s $SOURCE ] ; then ' + dcc_cmd + ' ; else '\
+          'printf "Chr\\tStart\\tEnd\\tChimeric.out.junction\\n" > ${TARGETS[0]} && '\
+          ': > ${TARGETS[1]} ; fi'
 dcc_targets = [os.path.join(out_dir, f) for f in ['CircRNACount',
                                                   'CircCoordinates']]
 dcc_sources = [File(env['FUSION_FILE'])]
@@ -84,6 +89,9 @@ circ_reads_cmd = '''get_dcc_bks_reads.R -r ${SOURCES[0]} -c ${SOURCES[1]} -o $TA
 
 if (not '-N' in env['EXTRA_PARAMS']) or '-ss' in env['EXTRA_PARAMS']:
     circ_reads_cmd = circ_reads_cmd + ' -s'
+    if not '-ss' in env['EXTRA_PARAMS']:
+        ## antisense reads: DCC gives the opposite strand to the circRNAs
+        circ_reads_cmd = circ_reads_cmd + ' -i'
 
 circ_reads = env.Command([os.path.join(out_dir,
                                       '${SAMPLE}.circular.reads.bed.gz')], 

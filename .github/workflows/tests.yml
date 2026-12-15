@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             python2 python-is-python2 bedtools r-base-core \
-            r-cran-optparse r-cran-data.table
+            r-cran-optparse r-cran-data.table r-cran-plyr r-cran-r.utils
 
       - name: SCons 3.1.2 (scons-local, as installed by install_circompara) and gtfToGenePred
         run: |
@@ -46,6 +46,9 @@ jobs:
           for t in tests/test_*.sh; do
             ## needs the ccp2tools R package (Bioconductor): job ccp2tools
             [ "$t" = tests/test_bks_linear_counts.sh ] && continue
+            ## needs the bedr R package (in the Docker image)
+            [ "$t" = tests/test_gene_annotation.sh ] && continue
+            [ "$t" = tests/test_no_circrnas.sh ] && continue
             echo "::group::$t"
             bash "$t" || { echo "::error::$t failed"; rc=1; }
             echo "::endgroup::"

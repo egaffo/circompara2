@@ -32,10 +32,13 @@ if(length(flags) < 1){
     flags <- '.'
 }
 
+## '|| true': grep exits 1 when no row is selected (a sample without
+## find_circ circRNAs), which fread() takes for an error
 circ_candidates.bed <-
-    fread(cmd = paste0(c(paste0("grep -v '^#' ", input),
-                         flags),
-                       collapse = " | grep -w "),
+    fread(cmd = paste0(paste0(c(paste0("grep -v '^#' ", input),
+                                flags),
+                              collapse = " | grep -w "),
+                       " || true"),
           showProgress = F)
 
 if(nrow(circ_candidates.bed) > 0){

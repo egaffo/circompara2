@@ -25,8 +25,13 @@ coordinates.file <- arguments$coordinates
 output <- arguments$output
 
 circrnacounts <- fread(file = circcount.file)
-coordinates <- fread(file = coordinates.file,
-                     col.names = c("Chr", "Start", "End", "info", "score", "Strand"))
+if(nrow(circrnacounts) > 0){
+    coordinates <- fread(file = coordinates.file,
+                         col.names = c("Chr", "Start", "End", "info", "score", "Strand"))
+}else{
+    ## no circRNAs: the coordinates file can be empty
+    coordinates <- data.table(Strand = character())
+}
 
 if(! "Strand" %in% colnames(circrnacounts)){
     circrnacounts$Strand <- coordinates$Strand

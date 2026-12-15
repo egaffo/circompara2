@@ -233,10 +233,12 @@ reliable_circs_cmd = 'filter_and_cast_circexp.R '\
                      '-i ${SOURCES[0]} '\
                      '-r $MIN_READS '\
                      '-m $MIN_METHODS '\
+                     '-s ${SOURCES[1]} '\
                      '-o ${TARGETS[0]}'
 
 reliable_circs = env.Command(['reliable_circexp.csv'],
-                             [counts[0]], ## consider only the first table if multiple strategies (see order above)
+                             [counts[0], ## consider only the first table if multiple strategies (see order above)
+                              circular_reads_bed_gz_txt], ## all the samples
                              reliable_circs_cmd)
 
 #if env['MAKE_REPORT']:

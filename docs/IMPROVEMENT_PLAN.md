@@ -58,7 +58,7 @@ existing links, pip targets `Precious`. **[Verified]**
 | D7 | samtools 0.1.20 PATH swap for circRNA_finder | **Removed** (0be4f44): identical outputs. |
 | - | CIRCexplorer2+segemehl: reads matched to circRNAs also by strand in unstranded data (drops reads) | **Fixed**: unstranded data matched by coordinates only, `-s` for stranded data (`tests/test_ce2_segemehl_bks_reads.sh`). Evaluated 2026-12-12 [Verified]: on unstranded test data CIRCexplorer2-segemehl keeps 44-68% more backsplice reads (PE read assignments 289 -> 415, SE 281 -> 454); final tables unchanged (the reads are also found by other methods); stranded runs unchanged. |
 | - | `BYPASS=linear,linmap` without `LINMAPS` crashed (`defaultdict` has no `abspath`) | **Fixed** (b5b639a). |
-| - | `BYPASS=linmap` (linear part not bypassed) without `LINMAPS` | **Open** [Verified 2026-12-12, dry run]: `TypeError: list indices must be integers, not str` in `linear_quantexp.py:114` (StringTie raw counts of a sample without alignments). Should stop with a clear message. |
+| - | `BYPASS=linmap` (linear part not bypassed) without `LINMAPS` | **Fixed** 2026-12-15: `main.py` stops with an error that lists the samples without alignments (none or only some given); dry-run configurations `linmap_*`. |
 
 ## 4. Linear counts on the backsplice ends (circular-to-linear ratio)
 
@@ -195,7 +195,7 @@ single conda env and a bioconda recipe become possible.
 3. Release: release date, tag `v0.2.0`, Zenodo DOI, bio.tools, push the
    image (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
 4. Done: CIRCexplorer2-segemehl strand matching (test and commit).
-5. `BYPASS=linmap` without `LINMAPS`: clear error message.
+5. Done 2026-12-15: `BYPASS=linmap` without `LINMAPS`: clear error message.
 6. Phase-01 step 2 (systematic review for silent failures, missing SCons
    dependencies, crashes in option combinations) was not done.
 7. CIRI2 `-T` dependence on `CPUS`: decided 2026-12-14, keep `-T $CPUS` and
