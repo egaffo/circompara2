@@ -51,4 +51,25 @@ if Rscript "$repo/src/utils/R/filter_and_cast_circexp.R" -i "$tmp/none.csv" -r 2
 else
     echo "FAIL no circRNA passes"; cat "$tmp/none.out" 2>/dev/null; fail=1
 fi
+
+## -s: samples without any circRNA (no row in the input) get a column of 0.
+## Sample names are text: 001 must not become 1
+for x in 001 S2 S0; do for m in dcc ciri_out; do
+    echo "samples/$x/processings/circRNAs/$m/$x.circular.reads.bed.gz"
+done; done > "$tmp/reads.txt"
+printf 'sample_id\tchr\tstart\tend\tread.count\tn_methods\tcirc_methods\n001\tchr1\t100\t200\t5\t2\ta|b\n' > "$tmp/in0.csv"
+Rscript "$repo/src/utils/R/filter_and_cast_circexp.R" -i "$tmp/in0.csv" -r 2 -m 2 -s "$tmp/reads.txt" -o "$tmp/out0.csv" || true
+expected=$(printf 'circ_id\t001\tS0\tS2\nchr1:100-200\t5\t0\t0')
+if [ "$(cat "$tmp/out0.csv" 2>/dev/null)" = "$expected" ]; then
+    echo "ok   samples without circRNAs: columns of 0"
+else
+    echo "FAIL samples without circRNAs: got"; cat "$tmp/out0.csv" 2>/dev/null; fail=1
+fi
+head -1 "$tmp/in0.csv" > "$tmp/in1.csv"
+Rscript "$repo/src/utils/R/filter_and_cast_circexp.R" -i "$tmp/in1.csv" -r 2 -m 2 -s "$tmp/reads.txt" -o "$tmp/out1.csv" || true
+if [ "$(cat "$tmp/out1.csv" 2>/dev/null)" = "$(printf 'circ_id\t001\tS0\tS2')" ]; then
+    echo "ok   no circRNA in any sample: header with all the samples"
+else
+    echo "FAIL no circRNA in any sample: got"; cat "$tmp/out1.csv" 2>/dev/null; fail=1
+fi
 exit $fail

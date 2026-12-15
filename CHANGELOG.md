@@ -244,10 +244,13 @@ versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
 - `BYPASS=linmap` (with the linear analysis) without `LINMAPS`, or with
   `LINMAPS` missing some samples, stopped with a Python `TypeError`: now a
   clear error lists the samples without alignments.
-- Runs stopped when a sample (or all of them) had no circRNA for a method:
+- Runs stopped when a sample had no circRNA for a method:
   find_circ without filtered candidates or sites, empty circRNA_finder
   result, empty segemehl trans-split file, DCC without STAR chimeric reads.
   Long backsplices of segemehl were ignored in samples without shorter ones.
+- A sample without any circRNA had no column in `reliable_circexp.csv`: now
+  it has a column of 0. Sample names made of digits are kept as they are
+  (`001` became `1`).
 - `gene_annotation.R` stopped when no circRNA, or every circRNA, was
   intergenic; the gene biotypes were all lost when the first circRNA was
   intergenic.
@@ -258,6 +261,8 @@ versions (0.1.2.1 included) are too high**, see "Fixed", first entry.
   read IDs, so only lost reads change its counts (by a read or so on the
   test data). Kept as is for speed (maintainer decision): use the same
   `CPUS` for runs to be compared exactly.
+- A project in which no method finds any circRNA in any sample stops with an
+  R error (read statistics, circRNA counts and gene annotation steps).
 
 ### Removed
 - The bedtools/GNU parallel linear counting (`sorted_sn_circ.gtf`,
