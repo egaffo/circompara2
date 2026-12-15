@@ -79,8 +79,10 @@ bks.read.method <-
 bks.read.method[circ_method == "dcc", start := start -1L]
 
 ## fix possible duplicate names of reads (this will count sequenced fragments, not reads)
-## given by "\1", "\2" mate name extension, and/or "revcomp_of_" prefix when stranded reads
-bks.read.method[, read_id := sub("\\\\[12]$", "", read_id)]
+## given by "\1", "\2" mate name extension, and/or "revcomp_of_" prefix when stranded reads.
+## Single-end samples have a bare "\" extension, only in the methods that align
+## the single-end stream: if kept, the same read would count twice
+bks.read.method[, read_id := sub("\\\\[12]?$", "", read_id)]
 bks.read.method[, read_id := sub("^revcomp_of_", "", read_id)]
 
 bks.read.method <- unique(bks.read.method)
