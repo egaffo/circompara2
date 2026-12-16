@@ -146,7 +146,7 @@ docker build --build-arg INSTALL_THREADS=8 \
 ```
 
 The build takes about 10-15 minutes with 16 threads and the image is about
-2.2 GB. Build from a clean checkout: uncommitted changes would be copied into
+1.3 GB (2.1 GB for the published 0.2.0 image). Build from a clean checkout: uncommitted changes would be copied into
 the image, and `VCS_REF` (recorded in the image and in every run) would not
 describe them. To run it, use its name (e.g. `circompara2:0.2.0`) in place of
 `egaffo/circompara2:v0.2.0` in the commands of

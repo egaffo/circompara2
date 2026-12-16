@@ -135,7 +135,7 @@ as non-root, under Singularity, and stops/resumes cleanly. Review of the
 | `git clone` + `git switch dev` (moving branch), `.git` deleted | build context = the checkout; `VCS_REF` build argument recorded in labels, `BUILD_INFO` and every `run_info` |
 | apt-key from keyserver, R from CRAN apt (latest) | key fingerprint checked, `r-base-core` version pinned, CRAN packages from a dated Posit Package Manager snapshot (binaries) |
 | FastQC 0.12.1 and GNU parallel added outside the installer, CIRCexplorer2 cloned and installed with unpinned requirements | everything from `install_circompara` (same versions as native, checksums, pip constraints) |
-| compilers, `-dev` packages, archives kept (4.4 GB) | multi-stage; archives and object files removed (2.1 GB) |
+| compilers, `-dev` packages, archives kept (4.4 GB) | multi-stage; archives and object files removed (2.1 GB); since 2026-12-16 also tool sources, debug binaries, test data, R headers and help (`trim_install`, 1.25 GB) |
 | no entry point, root-owned outputs unless `-u` | entry point (pipeline or command), works with `-u`, switches to the project directory owner when started as root, writable HOME, tini |
 | no labels | OCI labels; image tag/commit/date in `run_info` |
 
