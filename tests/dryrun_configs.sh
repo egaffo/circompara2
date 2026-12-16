@@ -11,6 +11,7 @@ set -uo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 outdir=${1:-$(mktemp -d)}
 mkdir -p "$outdir"
+outdir=$(cd "$outdir" && pwd)   # absolute: scons runs in other directories
 fail=0
 
 run () {

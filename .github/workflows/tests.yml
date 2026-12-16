@@ -23,8 +23,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            python2 python-is-python2 bedtools r-base-core \
+            python2 bedtools r-base-core \
             r-cran-optparse r-cran-data.table r-cran-plyr r-cran-r.utils
+          ## 22.04 has no python-is-python2
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
 
       - name: SCons 3.1.2 (scons-local, as installed by install_circompara) and gtfToGenePred
         run: |
@@ -80,9 +82,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            python2 python-is-python2 samtools r-base-core r-cran-optparse \
+            python2 samtools r-base-core r-cran-optparse \
             r-cran-data.table libcurl4-openssl-dev libxml2-dev libssl-dev \
             zlib1g-dev libbz2-dev liblzma-dev
+          ## 22.04 has no python-is-python2
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
       - name: Install ccp2tools at the pinned commit
         run: |
           commit=$(grep -A1 "^CCP2TOOLS_COMMIT" src/sconstructs/install_tools.py | grep -oE "[0-9a-f]{40}" | head -1)
