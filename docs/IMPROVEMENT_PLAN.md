@@ -23,7 +23,7 @@ with identical tables).
 | Linear counts | new definition via ccp2tools (section 4) | push ccp2tools and update the pin |
 | PE as SE | `PE_AS_SE` option (section 4b) | items in section 4b |
 | Reproducibility | `run_info/` per run (parameters, versions, checksums, log, rebuilt targets); HISAT2 `--reorder`, BWA `-K`: identical outputs between runs and natively vs Docker | CIRI2 depends on `CPUS` (`-T`, documented); Ubuntu/Bioconductor packages in the image float within their release |
-| Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | publish the image (`docs/FAIR_CHECKLIST.md`); CI workflows never run on GitHub |
+| Packaging | conda dropped (decision of the maintainer); Docker image from the native installer, tested (section 5) | image published on Docker Hub (0.2.0); CI workflows never run on GitHub |
 | FAIR | `VERSION`, `CHANGELOG.md`, `CITATION.cff`, `codemeta.json`, CI workflows, README (outputs, reproducibility, tests, citation) | bio.tools (section 6) |
 
 ## 2. Bugs fixed
@@ -141,8 +141,8 @@ as non-root, under Singularity, and stops/resumes cleanly. Review of the
 | no labels | OCI labels; image tag/commit/date in `run_info` |
 
 Open: Ubuntu packages are not pinned (a rebuild gets current security
-updates); Bioconductor packages float within release 3.23; the image is not
-published (see `docs/FAIR_CHECKLIST.md`); the `docker` CI workflow needs the
+updates); Bioconductor packages float within release 3.23; the 0.2.0 image
+is on Docker Hub (digest in the README); the `docker` CI workflow needs the
 pinned ccp2tools commit on GitHub.
 
 CIRI2 note **[Verified]**: CIRI2 with `-T > 1` splits the SAM file by size
@@ -167,7 +167,7 @@ indicators (Martín del Pico et al. 2024, Bioinformatics 40(8) btae464).
 | F1 identifier, versioned releases | tags up to `v0.2.0`; Zenodo DOI 10.5281/zenodo.25260243 | none |
 | F2 structured metadata | `CITATION.cff`, `codemeta.json` (485f0b1), author's ORCID, release date, DOI | none |
 | F3 registries | bio.tools entry not checked **[Uncertain]** | register/update bio.tools |
-| A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | push the image (Docker Hub/GHCR), record the digest |
+| A1 downloadable, working | `Dockerfile` in the repo, image tested (section 5); native installer with checksums | none: image on Docker Hub, digest in the README |
 | A2/R4 version control, history | git; `CHANGELOG.md` with 0.2.0, dated | none |
 | A3/R2 licence | full GPL-3.0 text in `LICENSE`, notice in `COPYRIGHT`; `fasta_len.py` and `QRE_finder.py` GPL-3.0-or-later (D4) | none |
 | I1 standard formats | GTF/BED/TSV; README documents that the `.csv` tables are tab-separated | optional: rename extensions in a major release |
@@ -190,8 +190,8 @@ single conda env and a bioconda recipe become possible.
 1. Done 2026-12-15: `dev` and `master` pushed to GitHub, and ccp2tools
    v0.3.1 (`a3a1b35`, the pinned commit).
 2. Run the `tests` and `docker` GitHub workflows once pushed (never run).
-3. Release: tag `v0.2.0` and Zenodo DOI done; left: bio.tools, push the
-   image (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
+3. Release: tag `v0.2.0`, Zenodo DOI and Docker image done; left: bio.tools
+   (`docs/FAIR_CHECKLIST.md`). Done: D4, the full GPL-3.0 text, ORCIDs.
 4. Done: CIRCexplorer2-segemehl strand matching (test and commit).
 5. Done 2026-12-15: `BYPASS=linmap` without `LINMAPS`: clear error message.
 6. Phase-01 step 2 (systematic review for silent failures, missing SCons

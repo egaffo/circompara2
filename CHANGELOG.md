@@ -7,6 +7,7 @@ All notable changes to CirComPara2 are documented here. The format follows
 ## [Unreleased]
 
 - Zenodo DOIs in `CITATION.cff`, `codemeta.json` and the README.
+- README: the 0.2.0 Docker image is on Docker Hub (name and digest).
 
 ## [0.2.0] - 2026-12-15
 
