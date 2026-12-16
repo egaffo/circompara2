@@ -24,6 +24,7 @@
   ],
   "license": "https://spdx.org/licenses/GPL-3.0-or-later",
   "name": "CirComPara2",
+  "identifier": "https://doi.org/10.5281/zenodo.25260243",
   "url": "https://github.com/egaffo/CirComPara2",
   "version": "0.2.0",
   "issueTracker": "https://github.com/egaffo/CirComPara2/issues",

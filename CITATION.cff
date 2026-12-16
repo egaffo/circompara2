@@ -1,6 +1,4 @@
 # Citation metadata (https://citation-file-format.github.io).
-# TODO (maintainer) after the 0.2.0 release: add the Zenodo concept DOI under
-# 'identifiers' (do not invent it: leave it out until known).
 cff-version: 1.2.0
 title: CirComPara2
 message: >-
@@ -24,6 +22,13 @@ keywords:
   - bioinformatics pipeline
   - backsplice junction
 license: GPL-3.0-or-later
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25260243
+    description: Zenodo DOI of all the versions
+  - type: doi
+    value: 10.5281/zenodo.25260244
+    description: Zenodo DOI of version 0.2.0
 version: 0.2.0
 date-released: '2026-12-15'
 preferred-citation:

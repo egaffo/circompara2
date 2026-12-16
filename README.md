@@ -789,6 +789,10 @@ If you used CirComPara2 for your analysis, please add the following citation to 
 
 Enrico Gaffo, Alessia Buratin, Anna Dal Molin, Stefania Bortoluzzi, Sensitive, reliable and robust circRNA detection from RNA-seq with CirComPara2, Briefings in Bioinformatics, 2021;, bbab418, https://doi.org/10.1093/bib/bbab418
 
+The software is archived on Zenodo: https://doi.org/10.5281/zenodo.25260243
+always leads to the latest version, and each release has its own DOI (0.2.0:
+https://doi.org/10.5281/zenodo.25260244).
+
 Please also report the CirComPara2 version you used (`VERSION`, or the
 `circompara2_version` and `git_describe` lines of
 `run_info/<run>/invocation.tsv`). Citation metadata are in `CITATION.cff`
