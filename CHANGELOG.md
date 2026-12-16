@@ -8,6 +8,13 @@ All notable changes to CirComPara2 are documented here. The format follows
 
 - Zenodo DOIs in `CITATION.cff`, `codemeta.json` and the README.
 - README: the 0.2.0 Docker image is on Docker Hub (name and digest).
+- Docker image: smaller, with the same tools and package versions. Files not
+  needed to run are removed at the end of the build
+  (`src/utils/bash/trim_install`): tool sources and static libraries, debug
+  binaries, example and test data, C++ headers and help pages of the R
+  packages, test suites of the Python packages. Licence files are kept.
+- Installer: `cuffnorm`, `cuffquant` and `gtf_to_sam`, which CirComPara2 does
+  not use, are no longer linked in `bin/` (and not in the Docker image).
 
 ## [0.2.0] - 2026-12-15
 

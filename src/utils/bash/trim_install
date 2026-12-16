@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+## Remove from a CirComPara2 installation the files that are not needed to
+## run it: sources and static libraries of the compiled tools, debug
+## binaries, example and test data, C++ headers and help pages of the R
+## packages, test suites of the Python packages. Licence and README files
+## are kept.
+##
+## Usage: trim_install <CirComPara2 directory>
+##
+## Made for the Docker image (build stage of the Dockerfile). After it the
+## installer cannot update the tools in place: do not use it on an
+## installation you want to keep updating.
+##
+## Every path named here must exist: if a tool update moves something, the
+## script stops instead of silently leaving the files (or removing others).
+
+set -euo pipefail
+shopt -s nullglob
+
+[ $# -eq 1 ] || { echo "usage: trim_install <CirComPara2 directory>" >&2; exit 2; }
+home=$(cd "$1" && pwd)
+tools=$home/tools
+[ -d "$tools/R_libs" ] || { echo "trim_install: no tools/R_libs in $home" >&2; exit 2; }
+
+die () { echo "trim_install: $*" >&2; exit 1; }
+
+## the only directory matching tools/PATTERN
+tool_dir () {
+    local d=("$tools"/$1)
+    [ ${#d[@]} -eq 1 ] && [ -d "${d[0]}" ] || die "expected one directory tools/$1, found ${#d[@]}"
+    echo "${d[0]}"
+}
+
+## keep_only DIR NAME...: remove everything in DIR but these entries
+keep_only () {
+    local dir=$1 n args=(); shift
+    for n in "$@"; do
+        [ -e "$dir/$n" ] || die "not found: $dir/$n"
+        args+=(! -name "$n")
+    done
+    find "$dir" -mindepth 1 -maxdepth 1 "${args[@]}" -exec rm -rf {} +
+}
+
+## drop PATH...: remove these files or directories
+drop () {
+    local p
+    [ $# -gt 0 ] || die "nothing matches a pattern to remove"
+    for p in "$@"; do
+        [ -e "$p" ] || die "not found: $p"
+        rm -rf "$p"
+    done
+}
+
+before=$(du -sm "$home" | cut -f1)
+
+## compiled tools: keep the programs (and the htslib shared library, which
+## segemehl loads)
+d=$(tool_dir 'bedtools2');    keep_only "$d" bin LICENSE README.md
+d=$(tool_dir 'samtools-*');   keep_only "$d" samtools bin misc LICENSE README
+d=$(tool_dir 'htslib-*');     keep_only "$d" lib LICENSE README
+drop "$d"/lib/*.a "$d"/lib/pkgconfig
+d=$(tool_dir 'segemehl-*');   keep_only "$d" segemehl.x haarz.x licence.txt
+d=$(tool_dir 'STAR-*');       keep_only "$d" bin LICENSE README.md CHANGES.md
+keep_only "$d/bin" Linux_x86_64_static
+
+## bwa.kit: only bwa is used, not the HLA typing and GRCh38 resources
+d=$(tool_dir 'bwa.kit');      keep_only "$d" bwa README.md
+
+## cufflinks programs that CirComPara2 does not call
+d=$(tool_dir 'cufflinks-*');  drop "$d"/cuffnorm "$d"/cuffquant "$d"/gtf_to_sam
+
+## aligners: debug binaries (used only with --debug), examples
+d=$(tool_dir 'bowtie2-*');    drop "$d"/*-debug "$d"/example "$d"/doc
+d=$(tool_dir 'hisat2-*');     drop "$d"/*-debug "$d"/example "$d"/doc
+d=$(tool_dir 'bowtie-*');     drop "$d"/*-debug "$d"/genomes "$d"/indexes "$d"/reads "$d"/doc "$d"/SeqAn-*
+
+## test data
+d=$(tool_dir 'CIRI_v*');      drop "$d"/data
+d=$(tool_dir 'find_circ-*');  drop "$d"/test_data
+
+## R packages: headers (only to compile other packages), documentation, tests
+[ -d "$tools/R_libs/BH/include" ] || die "not found: $tools/R_libs/BH/include"
+find "$tools/R_libs" -mindepth 2 -maxdepth 2 -type d \
+    \( -name include -o -name doc -o -name help -o -name html \
+       -o -name tests -o -name unitTests \) -exec rm -rf {} +
+
+## Python packages: test suites (numpy.testing and the like are kept)
+site=("$home"/py2.7venv/lib/python2.7/site-packages)
+[ -d "${site[0]}/numpy" ] || die "not found: ${site[0]}/numpy"
+find "${site[0]}" -mindepth 2 -type d \( -name tests -o -name test \) -prune -exec rm -rf {} +
+
+echo "trim_install: $home: $before MB -> $(du -sm "$home" | cut -f1) MB"
