@@ -81,7 +81,7 @@ unlike the tag) in the release notes and in the README:
 docker image inspect --format '{{index .RepoDigests 0}}' egaffo/circompara2:v0.2.0
 ```
 
-- [ ] Update the image name/tag in the README ("Alternative installation",
+- [x] Update the image name/tag and the digest in the README ("Alternative installation",
       "Run from the Docker image": `circompara2:0.2.0` -> the published name).
 - [ ] Optionally, an Apptainer/Singularity image for HPC users:
       `singularity build circompara2_0.2.0.sif docker://egaffo/circompara2:v0.2.0`.

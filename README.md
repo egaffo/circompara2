@@ -111,8 +111,29 @@ ln -s /path/to/circompara2/install/dir/circompara2
 
 The Docker image contains CirComPara2 and every tool it uses (aligners,
 circRNA methods, Python 2.7 and R packages, ccp2tools), installed by
-`install_circompara` on Ubuntu 22.04. Build it from the `Dockerfile` of this
-repository (Docker 23 or newer, or any Docker with BuildKit):
+`install_circompara` on Ubuntu 22.04. Download it from
+[Docker Hub](https://hub.docker.com/r/egaffo/circompara2/):
+
+``` bash
+docker pull egaffo/circompara2:v0.2.0
+```
+
+The registry digest of the 0.2.0 image is
+`sha256:9b6757a22948644bffb766e5a264b729946ee5dfb8a1ae5ae1fea956f7cbd1e5`.
+A tag can be moved to another image, the digest cannot: to be sure to use
+this image, also in later analyses, give the digest instead of the tag:
+
+``` bash
+docker pull egaffo/circompara2@sha256:9b6757a22948644bffb766e5a264b729946ee5dfb8a1ae5ae1fea956f7cbd1e5
+```
+
+Then run the image as described in
+[Run from the Docker image](#run-from-the-docker-image).
+
+### Build the image
+
+To build the image yourself, use the `Dockerfile` of this repository (Docker
+23 or newer, or any Docker with BuildKit):
 
 ``` bash
 git clone https://github.com/egaffo/circompara2.git
@@ -127,7 +148,8 @@ docker build --build-arg INSTALL_THREADS=8 \
 The build takes about 10-15 minutes with 16 threads and the image is about
 2.2 GB. Build from a clean checkout: uncommitted changes would be copied into
 the image, and `VCS_REF` (recorded in the image and in every run) would not
-describe them. Run the image as described in
+describe them. To run it, use its name (e.g. `circompara2:0.2.0`) in place of
+`egaffo/circompara2:v0.2.0` in the commands of
 [Run from the Docker image](#run-from-the-docker-image).
 
 Build arguments (all optional):
@@ -160,7 +182,7 @@ release 3.23 (bug-fix updates). So a later build can differ slightly; to
 repeat an analysis exactly, use the same image (same image ID or registry
 digest), not a rebuild.
 
-Older images are on Docker Hub ([egaffo/circompara2](http://hub.docker.com/r/egaffo/circompara2/)),
+Older images are also on Docker Hub,
 e.g. `docker pull egaffo/circompara2:v0.1.2.1`: they contain CirComPara2
 0.1.2.1, without the changes listed in `CHANGELOG.md` for 0.2.0, and they do
 not have the entry point described below (the pipeline is started with
@@ -501,13 +523,13 @@ Run the image from your project directory (the directory with `vars.py` and
 
 ``` bash
 cd /path/to/project
-docker run --rm -u $(id -u):$(id -g) -v $PWD:/data circompara2:0.2.0 -j4
+docker run --rm -u $(id -u):$(id -g) -v $PWD:/data egaffo/circompara2:v0.2.0 -j4
 ```
 
 - The arguments after the image name are those of `circompara2`: options
   (`-j4`, `-n`, `-i`, ...) and parameters (`MIN_READS=3`); with no arguments
   the pipeline runs with the parameters of `vars.py`.
-  `docker run --rm circompara2:0.2.0 -h` prints the parameters.
+  `docker run --rm egaffo/circompara2:v0.2.0 -h` prints the parameters.
 - If the first argument is a command of the image, that command is run
   instead, e.g. `bash` (add `-it` for an interactive shell), `make_indexes`,
   `ccp2_versions` (versions of all tools), `Rscript`.
@@ -522,7 +544,7 @@ docker run --rm -u $(id -u):$(id -g) -v $PWD:/data circompara2:0.2.0 -j4
   again.
 - Each run records the image tag, git commit (`VCS_REF`) and build date in
   `run_info/<run>/invocation.tsv` (see [Reproducibility](#reproducibility)).
-  Note the image ID too (`docker image inspect --format '{{.Id}}' circompara2:0.2.0`),
+  Note the image ID too (`docker image inspect --format '{{.Id}}' egaffo/circompara2:v0.2.0`),
   or the registry digest of a pulled image (`{{index .RepoDigests 0}}`): a
   tag can be moved to another image.
 
@@ -532,7 +554,7 @@ otherwise mount each directory with its own `-v`. For instance, with
 
 ``` bash
 docker run --rm -u $(id -u):$(id -g) -v $PWD:/data -v /path/to/reads:/reads \
-    -v /path/to/annotation:/annotation circompara2:0.2.0 -j4
+    -v /path/to/annotation:/annotation egaffo/circompara2:v0.2.0 -j4
 ```
 
 the `meta.csv` and `vars.py` files will be as follows:
@@ -562,7 +584,7 @@ single-end in `analysis_se`):
 
 ``` bash
 mkdir ccp2_test
-docker run --rm -u $(id -u):$(id -g) -v $PWD/ccp2_test:/data circompara2:0.2.0 \
+docker run --rm -u $(id -u):$(id -g) -v $PWD/ccp2_test:/data egaffo/circompara2:v0.2.0 \
     bash -c 'cp -r /circompara2/test_circompara/. /data/ && cd analysis && circompara2 -j2'
 ```
 
@@ -573,8 +595,7 @@ project directory as working directory (Singularity/Apptainer runs as your
 user and mounts your home directory):
 
 ``` bash
-docker save circompara2:0.2.0 -o circompara2_0.2.0.tar     # where Docker is available
-singularity build circompara2_0.2.0.sif docker-archive://circompara2_0.2.0.tar
+singularity build circompara2_0.2.0.sif docker://egaffo/circompara2:v0.2.0
 cd /path/to/project
 singularity run --bind $PWD:/data --pwd /data circompara2_0.2.0.sif -j4
 ```
