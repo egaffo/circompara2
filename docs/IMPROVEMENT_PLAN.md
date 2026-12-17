@@ -94,8 +94,9 @@ the first of GitHub, `CCP2TOOLS_LOCAL` and `../ccp2tools` that has the commit
 from a local clone.
 `LIN_COUNTER=dcc` is deprecated (warning, ccp used).
 
-The default `CCP2TOOLS_COMMIT` is ccp2tools release 0.3.1 (`a3a1b35`, tag
-`v0.3.1`; it also removes 15 of the 16 "replacing previous import" warnings;
+The default `CCP2TOOLS_COMMIT` is ccp2tools release 0.3.2 (`7d8589d`, tag
+`v0.3.2`; 0.3.1 removed 15 of the 16 "replacing previous import" warnings;
+0.3.2 removes unused functions and the packages car, boot and aod;
 loading still takes ~20 s, Bioconductor).
 
 ## 4b. Paired-end reads processed as single-end (`PE_AS_SE`, 2026-12)

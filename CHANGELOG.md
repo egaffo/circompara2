@@ -15,6 +15,8 @@ All notable changes to CirComPara2 are documented here. The format follows
   packages, test suites of the Python packages. Licence files are kept.
 - Installer: `cuffnorm`, `cuffquant` and `gtf_to_sam`, which CirComPara2 does
   not use, are no longer linked in `bin/` (and not in the Docker image).
+- ccp2tools 0.3.2 (`7d8589d`) instead of 0.3.1: same results; it no longer
+  needs the R packages car, boot and aod and their dependencies.
 
 ## [0.2.0] - 2026-12-15
 
