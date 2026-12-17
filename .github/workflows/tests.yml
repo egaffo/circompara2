@@ -23,8 +23,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            python2 python-is-python2 bedtools r-base-core \
-            r-cran-optparse r-cran-data.table r-cran-plyr r-cran-r.utils
+            python2 bedtools r-base-core
+          ## 22.04 has no python-is-python2
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
+
+      ## not the r-cran-* packages of Ubuntu: they are built for its R 4.1, and
+      ## the runner has a newer R
+      - name: R packages
+        run: |
+          mkdir -p "$HOME/ci/R_libs"
+          echo "R_LIBS=$HOME/ci/R_libs" >> "$GITHUB_ENV"
+          Rscript -e 'pkgs <- c("optparse", "data.table", "plyr", "R.utils")
+            lib <- file.path(Sys.getenv("HOME"), "ci", "R_libs"); .libPaths(lib)
+            install.packages(pkgs, lib, "https://packagemanager.posit.co/cran/__linux__/jammy/latest")
+            for (p in pkgs) library(p, character.only = TRUE)'
 
       - name: SCons 3.1.2 (scons-local, as installed by install_circompara) and gtfToGenePred
         run: |
@@ -80,9 +92,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            python2 python-is-python2 samtools r-base-core r-cran-optparse \
+            python2 samtools r-base-core r-cran-optparse \
             r-cran-data.table libcurl4-openssl-dev libxml2-dev libssl-dev \
             zlib1g-dev libbz2-dev liblzma-dev
+          ## 22.04 has no python-is-python2
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
       - name: Install ccp2tools at the pinned commit
         run: |
           commit=$(grep -A1 "^CCP2TOOLS_COMMIT" src/sconstructs/install_tools.py | grep -oE "[0-9a-f]{40}" | head -1)

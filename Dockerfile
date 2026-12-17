@@ -164,7 +164,8 @@ RUN cd $CIRCOMPARA_HOME \
 ## The whole CirComPara2 source; the second installer run only links the
 ## helper scripts into bin/ and writes BUILD_INFO (every tool is up to date).
 ## Then remove what is not needed to run: downloaded archives, object files,
-## the ccp2tools sources, caches.
+## the ccp2tools sources, caches, and (trim_install) tool sources, debug
+## binaries, test data, R headers and help pages.
 ARG VCS_REF=unknown
 COPY . $CIRCOMPARA_HOME/
 RUN cd $CIRCOMPARA_HOME \
@@ -177,6 +178,7 @@ RUN cd $CIRCOMPARA_HOME \
     && rm -rf tools/ccp2tools_src /tmp/ccp2tools_src tools/__MACOSX \
     && find tools -name '*.o' -delete \
     && find $CIRCOMPARA_HOME -name '*.pyc' -delete \
+    && src/utils/bash/trim_install $CIRCOMPARA_HOME \
     && rm -rf /root/.cache \
     && chmod -R a+rX $CIRCOMPARA_HOME
 

@@ -313,16 +313,14 @@ env.Command(os.path.join(bin_dir, "${SOURCE.file}"), SAMTOOLS[1], SymLink)
 
 # CUFFLINKS
 CUFFLINKS_tar = 'cufflinks-2.2.1.Linux_x86_64.tar.gz'
+## cuffnorm, cuffquant and gtf_to_sam (also in the archive) are not used
 CUFFLINKS_link = 'http://cole-trapnell-lab.github.io/cufflinks/assets/downloads/' + CUFFLINKS_tar
 CUFFLINKS_target = [os.path.join(tools_dir, CUFFLINKS_tar), 
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cufflinks'),
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cuffcompare'),
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cuffdiff'),
                     os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cuffmerge'),
-                    os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cuffnorm'),
-                    os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'cuffquant'),
-                    os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'gffread'),
-                    os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'gtf_to_sam')]
+                    os.path.join(tools_dir, 'cufflinks-2.2.1.Linux_x86_64', 'gffread')]
 #CUFFLINKS_source = 
 CUFFLINKS = env.Command(CUFFLINKS_target, [], [fetch(CUFFLINKS_link, '39f812452cae26462e5d2671d38104d9e8ef30aaf9ab6dea8ca57f50f46448e4'),
                                                'tar -xf ${TARGETS[0]} -C ${TARGETS[0].dir}'])
@@ -382,7 +380,7 @@ import pipes
 CCP2TOOLS_GITHUB = 'https://github.com/egaffo/ccp2tools.git'
 CCP2TOOLS_GIT = os.environ.get('CCP2TOOLS_GIT', '')
 CCP2TOOLS_COMMIT = os.environ.get('CCP2TOOLS_COMMIT',
-                                  'a3a1b359281a132cb7513e3056f61cec99aff989')  # v0.3.1
+                                  '7d8589d829e711b293f24f2a976dd8af4af53d4a')  # v0.3.2
 if CCP2TOOLS_GIT:
     CCP2TOOLS_sources = [CCP2TOOLS_GIT]
 else:
